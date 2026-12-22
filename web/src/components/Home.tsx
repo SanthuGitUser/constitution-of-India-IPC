@@ -8,7 +8,7 @@ import {
   type Manifest,
 } from "../types";
 import { GlobalSearch } from "./GlobalSearch";
-import { bookmarks, toggleBookmark } from "../lib/prefs";
+import { bookmarks, recentlyViewed, toggleBookmark } from "../lib/prefs";
 
 type Props = {
   onOpen: (law: LawTab, id?: string) => void;
@@ -18,6 +18,7 @@ type Props = {
 export function Home({ onOpen, initialQuery }: Props) {
   const [manifest, setManifest] = useState<Manifest | null>(null);
   const saved = bookmarks.use();
+  const recent = recentlyViewed.use();
   useEffect(() => {
     fetch(dataPath("manifest.json"))
       .then((r) => (r.ok ? r.json() : null))
@@ -35,6 +36,24 @@ export function Home({ onOpen, initialQuery }: Props) {
         </p>
         <GlobalSearch initialQuery={initialQuery} onOpen={(law, id) => onOpen(law, id)} />
       </section>
+
+      {recent.length > 0 && (
+        <section className="law-row" aria-label="Recently viewed">
+          <h2>Continue reading</h2>
+          <div className="recent-row">
+            {recent.map((b) => (
+              <button key={`${b.law}-${b.id}`} type="button" className="recent-chip" onClick={() => onOpen(b.law, b.id)}>
+                <span className="gs-law">{LAW_CONFIG[b.law].shortName}</span>
+                <strong>{b.number || "Preamble"}</strong>
+                <span>{b.title}</span>
+              </button>
+            ))}
+            <button type="button" className="link-btn" onClick={() => recentlyViewed.set([])}>
+              Clear
+            </button>
+          </div>
+        </section>
+      )}
 
       {saved.length > 0 && (
         <section className="law-row" aria-label="Bookmarks">

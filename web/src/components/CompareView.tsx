@@ -1,5 +1,7 @@
 import { useLawData } from "../hooks/useLawData";
 import { LAW_CONFIG, OLD_LAWS, provisionId, type LawTab, type Provision } from "../types";
+import { useState } from "react";
+import { diffAgainst } from "../lib/wordDiff";
 import { OfficialText } from "./OfficialText";
 
 type Props = {
@@ -19,6 +21,12 @@ export function CompareView({ law, provision, otherLaw, numbers, onOpen }: Props
 
   // old law always on the left, new law on the right
   const thisIsOld = OLD_LAWS.includes(law);
+  const [showDiff, setShowDiff] = useState(true);
+
+  // one diff: this provision against its equivalents joined in order
+  const diff = diffAgainst(provision.officialText, others.map((o) => o.officialText));
+  const mineKind = thisIsOld ? "removed" : "added";
+  const theirKind = thisIsOld ? "added" : "removed";
   const thisCol = (
     <section className="compare-col" aria-label={`${LAW_CONFIG[law].shortName} ${provision.number}`}>
       <header className="compare-head">
@@ -30,14 +38,18 @@ export function CompareView({ law, provision, otherLaw, numbers, onOpen }: Props
           <span>{provision.title}</span>
         </h3>
       </header>
-      <OfficialText text={provision.officialText} />
+      <OfficialText
+        text={provision.officialText}
+        changed={showDiff ? diff?.mine : undefined}
+        changeKind={mineKind}
+      />
     </section>
   );
   const otherCol = (
     <section className="compare-col" aria-label={`${LAW_CONFIG[otherLaw].shortName} equivalent`}>
       {loading && <p className="compare-status">Loading {LAW_CONFIG[otherLaw].shortName}…</p>}
       {error && <p className="compare-status">{error}</p>}
-      {others.map((o) => (
+      {others.map((o, k) => (
         <div key={o.id} className="compare-item">
           <header className="compare-head">
             <span className={`law-tag ${thisIsOld ? "law-tag--new" : "law-tag--old"}`}>
@@ -51,7 +63,11 @@ export function CompareView({ law, provision, otherLaw, numbers, onOpen }: Props
               Open →
             </button>
           </header>
-          <OfficialText text={o.officialText} />
+          <OfficialText
+            text={o.officialText}
+            changed={showDiff ? diff?.theirs[k] : undefined}
+            changeKind={theirKind}
+          />
         </div>
       ))}
     </section>
@@ -64,6 +80,17 @@ export function CompareView({ law, provision, otherLaw, numbers, onOpen }: Props
           {thisIsOld ? "Old → new" : "New ← old"}: {LAW_CONFIG[law].shortName} {provision.number} and{" "}
           {LAW_CONFIG[otherLaw].shortName} {numbers.join(", ")}
         </h2>
+        {diff && (
+          <label className="diff-toggle">
+            <input type="checkbox" checked={showDiff} onChange={(e) => setShowDiff(e.target.checked)} />
+            Highlight changes
+            {showDiff && (
+              <span className="diff-legend">
+                <span className="diff-removed">removed</span> <span className="diff-added">added</span>
+              </span>
+            )}
+          </label>
+        )}
       </div>
       <div className="compare-grid">
         {thisIsOld ? thisCol : otherCol}

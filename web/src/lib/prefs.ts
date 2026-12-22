@@ -20,6 +20,12 @@ export function toggleBookmark(b: Bookmark) {
   );
 }
 
+export const recentlyViewed = createStored<Bookmark[]>("recently-viewed", []);
+
+export function addRecentlyViewed(b: Bookmark) {
+  recentlyViewed.set((list) => [b, ...list.filter((x) => !(x.law === b.law && x.id === b.id))].slice(0, 8));
+}
+
 export const recentSearches = createStored<string[]>("recent-searches", []);
 
 export function addRecentSearch(q: string) {

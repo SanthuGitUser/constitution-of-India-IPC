@@ -5,6 +5,7 @@ import { CopyActions } from "./CopyActions";
 import { readingPrefs } from "../lib/prefs";
 import { OfficialText } from "./OfficialText";
 import { ReadingControls } from "./ReadingControls";
+import { RefPreview, type RefTip } from "./RefPreview";
 
 type Props = {
   provision: Provision;
@@ -32,6 +33,9 @@ export function ProvisionView({ provision, meta, law: lawTab, prev, next, onSele
   const heading = label(unit, provision);
   // (the parent keys this view by provision, so each one opens in the reading view)
   const [comparing, setComparing] = useState(false);
+  const [tip, setTip] = useState<RefTip | null>(null);
+  const hover = (l: LawTab) => (number: string | null, el?: HTMLElement) =>
+    setTip(number && el ? { law: l, number, el } : null);
 
   return (
     <article className="article-view">
@@ -75,6 +79,10 @@ export function ProvisionView({ provision, meta, law: lawTab, prev, next, onSele
                     type="button"
                     className="related-chip"
                     onClick={() => onOpenRelated?.(otherLaw, n)}
+                    onMouseEnter={(e) => hover(otherLaw)(n, e.currentTarget)}
+                    onMouseLeave={() => setTip(null)}
+                    onFocus={(e) => hover(otherLaw)(n, e.currentTarget)}
+                    onBlur={() => setTip(null)}
                   >
                     {LAW_CONFIG[otherLaw].shortName} {n}
                   </button>
@@ -139,6 +147,7 @@ export function ProvisionView({ provision, meta, law: lawTab, prev, next, onSele
               known={known}
               unit={unitId}
               onRef={(n) => onSelect(`${unitId}-${n.toLowerCase()}`)}
+              onRefHover={hover(lawTab)}
             />
           </section>
           )}
@@ -170,8 +179,9 @@ export function ProvisionView({ provision, meta, law: lawTab, prev, next, onSele
         )}
       </nav>
       <p className="kbd-hint">
-        Tip: <kbd>←</kbd> <kbd>→</kbd> move between {unit.toLowerCase()}s, <kbd>/</kbd> jumps to search.
+        Tip: <kbd>←</kbd> <kbd>→</kbd> move between {unit.toLowerCase()}s, <kbd>/</kbd> jumps to search, <kbd>?</kbd> lists all shortcuts.
       </p>
+      {tip && <RefPreview tip={tip} />}
     </article>
   );
 }

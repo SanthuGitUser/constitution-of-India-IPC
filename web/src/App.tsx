@@ -7,6 +7,9 @@ import { Sidebar } from "./components/Sidebar";
 import { useLawData } from "./hooks/useLawData";
 import { useTheme, type Theme } from "./hooks/useTheme";
 import { LAW_CONFIG, LAW_TABS, provisionId, type LawTab, type Provision, type View } from "./types";
+import { addRecentlyViewed } from "./lib/prefs";
+import { ShortcutsDialog } from "./components/ShortcutsDialog";
+import { BackToTop } from "./components/BackToTop";
 import "./App.css";
 
 function viewFromUrl(): View {
@@ -49,6 +52,11 @@ function LawWorkspace({ tab, onNavigate, theme, onToggleTheme }: WorkspaceProps)
   const known = useMemo(() => new Set(articles.map((a) => a.number.toUpperCase())), [articles]);
   const prev = index > 0 ? articles[index - 1] : undefined;
   const next = index + 1 < articles.length ? articles[index + 1] : undefined;
+
+  // remember what was read, for the home page
+  useEffect(() => {
+    if (selected) addRecentlyViewed({ law: tab, id: selected.id, number: selected.number, title: selected.title });
+  }, [tab, selected]);
 
   // Back / Forward within this law (the hash holds the provision)
   useEffect(() => {
@@ -213,6 +221,8 @@ function App() {
       ) : (
         <LawWorkspace key={view} tab={view} onNavigate={navigate} theme={theme} onToggleTheme={toggle} />
       )}
+      <ShortcutsDialog />
+      <BackToTop />
     </div>
   );
 }
