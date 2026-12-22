@@ -15,7 +15,7 @@ def _normalize_space(text: str) -> str:
 
 
 def extract_operative(official: str) -> str:
-    body = re.sub(r"^\d+[A-Z]?\.\s+", "", official.strip(), count=1)
+    body = re.sub(r"^\d+[A-Z]{0,2}\.\s+", "", official.strip(), count=1)
     if re.match(r"^\[", body):
         return _normalize_space(body)
 
@@ -27,9 +27,12 @@ def extract_operative(official: str) -> str:
         if ".—" in body:
             body = body.split(".—", 1)[-1]
 
+    body = re.split(r"\bSTATE AMENDMENTS?\b", body)[0]
+    body = re.sub(r"\d*\*{3,}\s*", "", body)
+    body = re.sub(r"(?<=[a-z,])\d+\[", "[", body)
     body = ILLUSTRATIONS.split(body)[0]
     body = FOOTNOTES.split(body)[0]
-    body = re.split(r"\s+\d+\[\d+[A-Z]?\.\s", body)[0]
+    body = re.split(r"\s+\d+\[\d+[A-Z]{0,2}\.\s", body)[0]
     body = re.sub(r"\d+\[(.*?)\]", r" \1 ", body)
     body = re.sub(r"\[([^\]]+)\]", r" \1 ", body)
     return _normalize_space(body)
@@ -51,11 +54,26 @@ def simplify_phrasing(text: str) -> str:
         (r"\bParliament may\b", "Parliament can"),
         (r"\bconverts to his own use\b", "uses as their own"),
         (r"\bdishonestly misappropriates\b", "dishonestly takes or keeps"),
-        (r"\bwrongful gain\b", "wrongful gain"),
+        (r",?\s*and shall also be liable to fine\b", ", and may also have to pay a fine"),
+        (r"\bshall also be liable to fine\b", "may also have to pay a fine"),
+        (r"\bshall be liable to fine\b", "may have to pay a fine"),
+        (r"\bshall be punishable\b", "can be punished"),
+        (r"\bshall not\b", "must not"),
+        (r"\bshall be\b", "will be"),
+        (r"\bshall\b", "must"),
     ]
     out = text
     for pattern, repl in subs:
         out = re.sub(pattern, repl, out, flags=re.IGNORECASE)
+    # "If someone commits X can be punished" -> "If someone commits X, they can be punished"
+    out = re.sub(
+        r"\b(If someone\b[^.;:]*?),?\s+(can be (?:punished|sentenced)|may have to pay|will be)\b",
+        r"\1, they \2",
+        out,
+        count=1,
+    )
+    out = re.sub(r"\s+([,;.])", r"\1", out)
+    out = re.sub(r",\s*,", ",", out)
     return out
 
 

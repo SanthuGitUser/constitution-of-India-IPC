@@ -29,7 +29,7 @@ function LawWorkspace({ tab, onTabChange }: WorkspaceProps) {
   const { data, error, loading, search } = useLawData(config.path);
   const [selectedId, setSelectedId] = useState(config.defaultId);
 
-  const articles = data?.articles ?? [];
+  const articles = useMemo(() => data?.articles ?? [], [data]);
   const selected = useMemo(
     () => articles.find((a) => a.id === selectedId) ?? articles[0],
     [articles, selectedId],
@@ -102,6 +102,15 @@ function LawWorkspace({ tab, onTabChange }: WorkspaceProps) {
           ) : null}
         </div>
       </header>
+
+      {data?.meta.replacedBy && (
+        <div className="replaced-banner" role="note">
+          <strong>Historical law:</strong> the {data.meta.lawName ?? config.shortName} was
+          replaced by the <strong>{data.meta.replacedBy}</strong>
+          {data.meta.replacedOn ? ` from ${data.meta.replacedOn}` : ""}. It still applies
+          to offences committed before that date; check the new law for later events.
+        </div>
+      )}
 
       {loading && (
         <div className="panel-loading">Loading {config.shortName}…</div>
