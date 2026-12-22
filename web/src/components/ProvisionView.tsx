@@ -3,10 +3,11 @@ import { LAW_CONFIG, type LawMeta, type LawTab, type Provision } from "../types"
 type Props = {
   provision: Provision;
   meta: LawMeta;
+  law: LawTab;
   onOpenRelated?: (law: LawTab, number: string) => void;
 };
 
-export function ProvisionView({ provision, meta, onOpenRelated }: Props) {
+export function ProvisionView({ provision, meta, law: lawTab, onOpenRelated }: Props) {
   const otherLaw = meta.correspondsLaw;
   const related = provision.correspondsTo ?? [];
   const unit = meta.unitLabel ?? "Article";
@@ -44,7 +45,7 @@ export function ProvisionView({ provision, meta, onOpenRelated }: Props) {
       {otherLaw && provision.number && (
         <aside className="related" aria-label="Equivalent provision">
           <span className="related-label">
-            {otherLaw === "bns" ? "Now in BNS" : "Was in IPC"}
+            {meta.replacedBy ? "Now in" : "Was in"} {LAW_CONFIG[otherLaw].shortName}
           </span>
           {related.length > 0 ? (
             <span className="related-links">
@@ -62,11 +63,11 @@ export function ProvisionView({ provision, meta, onOpenRelated }: Props) {
           ) : (
             <span className="related-none">
               {provision.isNew
-                ? "New in the BNS — no IPC equivalent."
+                ? `New in the ${LAW_CONFIG[lawTab].shortName} — no ${LAW_CONFIG[otherLaw].shortName} equivalent.`
                 : provision.droppedInSuccessor
-                  ? "Dropped — not carried into the BNS."
+                  ? `Dropped — not carried into the ${LAW_CONFIG[otherLaw].shortName}.`
                   : provision.status === "omitted"
-                    ? "Repealed before the BNS — no equivalent."
+                    ? `Repealed before the ${LAW_CONFIG[otherLaw].shortName} — no equivalent.`
                     : "No direct equivalent listed in the correspondence table."}
             </span>
           )}

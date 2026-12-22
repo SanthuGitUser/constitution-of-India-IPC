@@ -63,7 +63,7 @@ function LawWorkspace({ tab, onTabChange }: WorkspaceProps) {
             <span className="brand-mark" aria-hidden="true" />
             <div>
               <p className="brand-title">Indian Law — Plain Guide</p>
-              <p className="brand-sub">Constitution, BNS &amp; IPC · English</p>
+              <p className="brand-sub">Constitution, BNS, BNSS, IPC &amp; CrPC · English</p>
             </div>
           </div>
           <nav className="law-tabs" aria-label="Choose law">
@@ -131,6 +131,7 @@ function LawWorkspace({ tab, onTabChange }: WorkspaceProps) {
               <ProvisionView
                 provision={selected}
                 meta={data.meta}
+                law={tab}
                 onOpenRelated={(law, number) =>
                   onTabChange(law, `section-${number.toLowerCase()}`)
                 }

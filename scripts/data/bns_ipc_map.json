@@ -1,6 +1,6 @@
 {
  "source": "Corresponding Section Table of Bharatiya Nyaya Sanhita 2023 (BNS), Uttar Pradesh Police",
- "bnsToIpc": {
+ "newToOld": {
   "1": [
    "1",
    "2",
@@ -1241,7 +1241,7 @@
   ],
   "358": []
  },
- "newInBns": [
+ "newInLaw": [
   "48",
   "69",
   "95",
@@ -1253,7 +1253,7 @@
   "304",
   "358"
  ],
- "deletedIpc": [
+ "deletedOld": [
   "18",
   "29A",
   "50",

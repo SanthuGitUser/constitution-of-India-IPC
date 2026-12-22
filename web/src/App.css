@@ -89,6 +89,7 @@
 
 .law-tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.25rem;
   padding: 0.28rem;
   background: var(--bg-subtle);
@@ -559,6 +560,10 @@ main {
 }
 
 @media (max-width: 900px) {
+  .law-tabs button {
+    padding: 0.45rem 0.75rem;
+  }
+
   :root {
     --app-header-h: 10.5rem;
   }

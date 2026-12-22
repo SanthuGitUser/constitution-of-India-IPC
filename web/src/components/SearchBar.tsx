@@ -1,6 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import type { LawMeta, Provision } from "../types";
+import { LAW_CONFIG, type LawMeta, type LawTab, type Provision } from "../types";
+
+/** Well-known section in each law, for the cross-law search hint. */
+const CROSS_EXAMPLE: Partial<Record<LawTab, string>> = {
+  ipc: "302",
+  bns: "103",
+  crpc: "154",
+  bnss: "173",
+};
 
 type Props = {
   meta: LawMeta;
@@ -133,7 +141,7 @@ export function SearchBar({ meta, onSearch, onSelect }: Props) {
           type="search"
           placeholder={
             meta.correspondsLaw
-              ? `Search ${unit.toLowerCase()}, keyword, or "${meta.correspondsLaw.toUpperCase()} ${meta.correspondsLaw === "ipc" ? "302" : "103"}"…`
+              ? `Search ${unit.toLowerCase()}, keyword, or "${LAW_CONFIG[meta.correspondsLaw].shortName} ${CROSS_EXAMPLE[meta.correspondsLaw]}"…`
               : `Search ${unit.toLowerCase()} (e.g. 21) or keyword…`
           }
           value={query}

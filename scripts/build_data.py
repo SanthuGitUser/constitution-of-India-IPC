@@ -12,8 +12,9 @@ HERE = Path(__file__).resolve().parent
 STEPS = [
     "extract_constitution.py",
     "extract_ipc.py",
-    "parse_bns_ipc_table.py",  # needs sources/bns-ipc-comparative.pdf
-    "extract_bns.py",          # needs sources/bns-gazette.pdf; also adds BNS links to ipc.json
+    "extract_crpc.py",         # needs sources/crpc-english.pdf
+    "parse_correspondence.py",  # needs sources/*-comparative.pdf
+    "extract_sanhita.py",      # BNS + BNSS from sources/*-gazette.pdf; adds links to ipc/crpc.json
     "validate_data.py",
 ]
 

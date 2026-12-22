@@ -1,11 +1,14 @@
 """
 Extract English text from ipc-english.pdf into structured JSON (same schema as constitution).
+
+The India Code PDF layout (arrangement of sections, then the body) is shared by other
+Acts: `build(LawConfig)` is reused by extract_crpc.py.
 """
 from __future__ import annotations
 
 import json
 import re
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 import sys
@@ -20,11 +23,13 @@ ROOT = Path(__file__).resolve().parents[1]
 PDF_PATH = ROOT / "ipc-english.pdf"
 OUT_PATH = ROOT / "web" / "public" / "data" / "ipc.json"
 
-CHAPTER_LINE = re.compile(r"^CHAPTER\s+([IVXLC]+|\d+)\b", re.I)
+CHAPTER_LINE = re.compile(r"^CHAPTER\s+([IVXLC]+[A-Z]?|\d+)\b", re.I)
 SECTION_LINE = re.compile(r"^(\d+(?:-I|[A-Z]{0,2}))\.\s*(.*)$")
 
 
-def parse_arrangement(doc: fitz.Document) -> tuple[list[str], dict[str, str], dict[str, str]]:
+def parse_arrangement(
+    doc: fitz.Document, last_page: int = 13
+) -> tuple[list[str], dict[str, str], dict[str, str]]:
     """Return section order, titles, and section -> chapter title."""
     order: list[str] = []
     titles: dict[str, str] = {}
@@ -32,7 +37,7 @@ def parse_arrangement(doc: fitz.Document) -> tuple[list[str], dict[str, str], di
     seen: set[str] = set()
     current_chapter = "Introduction"
 
-    for page_idx in range(0, min(13, doc.page_count)):
+    for page_idx in range(0, min(last_page, doc.page_count)):
         lines = [ln.strip() for ln in doc[page_idx].get_text("text").splitlines() if ln.strip()]
         idx = 0
         while idx < len(lines):
@@ -40,7 +45,7 @@ def parse_arrangement(doc: fitz.Document) -> tuple[list[str], dict[str, str], di
             if line.upper() in {"SECTIONS", "ARRANGEMENT OF SECTIONS", "PREAMBLE"}:
                 idx += 1
                 continue
-            if line.startswith("THE INDIAN PENAL CODE") or line.startswith("_"):
+            if line.startswith("THE INDIAN PENAL CODE") or line.startswith("THE CODE OF") or line.startswith("_"):
                 idx += 1
                 continue
             ch = CHAPTER_LINE.match(line)
@@ -73,11 +78,18 @@ def parse_arrangement(doc: fitz.Document) -> tuple[list[str], dict[str, str], di
                     if nxt.upper() == "SECTIONS":
                         idx += 1
                         break
+                    if re.match(r"^THE \w+ SCHEDULE", nxt) or nxt.startswith("FORM NO"):
+                        break
                     title_parts.append(nxt)
                     idx += 1
                 title = re.sub(r"\s+", " ", " ".join(title_parts)).strip(" .")
                 # drop a trailing sub-heading pulled in from the contents ("... . Of theft")
                 title = re.sub(r"\.\s+Of [A-Za-z ,]+$", "", title).strip(" .")
+                # contents sometimes list a section's Exceptions after its title (IPC 499)
+                if len(title) > 150 and ". " in title:
+                    title = title.split(". ", 1)[0]
+                # ... and lettered sub-headings ("... nuisance. C.–Urgent cases of ...")
+                title = re.sub(r"\.\s+[A-Z]\.\s*[–—-].*$", "", title).strip(" .")
                 if num not in seen:
                     order.append(num)
                     seen.add(num)
@@ -89,12 +101,12 @@ def parse_arrangement(doc: fitz.Document) -> tuple[list[str], dict[str, str], di
     return order, titles, section_chapter
 
 
-def find_body_start_page(doc: fitz.Document) -> int:
-    for i in range(10, min(20, doc.page_count)):
+def find_body_start_page(doc: fitz.Document, marker: str = "Preamble.—", lo: int = 10, hi: int = 20) -> int:
+    for i in range(lo, min(hi, doc.page_count)):
         text = doc[i].get_text("text")
-        if "ACT NO." in text and "Preamble.—" in text:
+        if "ACT NO." in text and marker in text:
             return i
-    return 13
+    return lo + 3
 
 
 def normalize(text: str) -> str:
@@ -147,6 +159,8 @@ def split_sections(body: str, order: list[str], titles: dict[str, str] | None = 
                 end_limit = idx
                 break
 
+    if starts and end_limit <= starts[-1][1]:
+        end_limit = len(body)  # footnote marker found before the last section: ignore it
     spans: list[tuple[str, int, int]] = []
     for idx, (num, start) in enumerate(starts):
         end = starts[idx + 1][1] if idx + 1 < len(starts) else end_limit
@@ -189,31 +203,63 @@ def chapter_id(title: str) -> str:
     return f"chapter-{slug or 'intro'}"
 
 
-def main() -> None:
-    doc = fitz.open(PDF_PATH)
-    order, titles, section_chapter = parse_arrangement(doc)
-    start_page = find_body_start_page(doc)
-    body = "\n\n".join(doc[i].get_text("text") for i in range(start_page, doc.page_count))
-    body = re.sub(r"\n{3,}", "\n\n", body)
-    # Source typo: a heading like '1[17 “Government”.—' is missing the dot after the number.
-    body = re.sub(r"(\n\d*\[)(\d+(?:-I|[A-Z]{0,2})) (?=[“\"])", r"\1\2. ", body)
+@dataclass
+class LawConfig:
+    label: str
+    pdf: Path
+    out: Path
+    meta: dict
+    preamble_pattern: str
+    preamble_simple: str
+    arrangement_pages: int = 13
+    body_marker: str = "Preamble.—"
+    body_page_range: tuple[int, int] = (10, 20)
+    body_end_pattern: str | None = None
+    extra: dict = field(default_factory=dict)
 
-    preamble_match = re.search(
-        r"Preamble\.—(.+?)(?=\n1\.\s+Title and extent)",
-        body,
-        re.DOTALL | re.I,
-    )
-    preamble_text = normalize(preamble_match.group(0)) if preamble_match else ""
 
-    meta = {
-        "source": PDF_PATH.name,
-        "editionNote": "Plain-language summaries are automatically generated drafts for learning; always rely on the official text.",
+EDITION_NOTE = (
+    "Plain-language summaries are automatically generated drafts for learning; "
+    "always rely on the official text."
+)
+
+IPC = LawConfig(
+    label="IPC",
+    pdf=PDF_PATH,
+    out=OUT_PATH,
+    meta={
         "lawName": "Indian Penal Code",
         "replacedBy": "Bharatiya Nyaya Sanhita, 2023",
         "replacedOn": "1 July 2024",
         "unitLabel": "Section",
         "partLabel": "Chapter",
-    }
+    },
+    preamble_pattern=r"Preamble\.—(.+?)(?=\n1\.\s+Title and extent)",
+    preamble_simple=(
+        "The IPC was enacted to create one general criminal code for India, "
+        "replacing a patchwork of separate laws so offences and punishments "
+        "could be defined clearly and applied consistently."
+    ),
+)
+
+
+def build(cfg: LawConfig) -> None:
+    doc = fitz.open(cfg.pdf)
+    start_page = find_body_start_page(doc, cfg.body_marker, *cfg.body_page_range)
+    order, titles, section_chapter = parse_arrangement(doc, min(cfg.arrangement_pages, start_page))
+    body = "\n\n".join(doc[i].get_text("text") for i in range(start_page, doc.page_count))
+    body = re.sub(r"\n{3,}", "\n\n", body)
+    if cfg.body_end_pattern:
+        end = re.search(cfg.body_end_pattern, body)
+        if end:
+            body = body[: end.start()]
+    # Source typo: a heading like '1[17 “Government”.—' is missing the dot after the number.
+    body = re.sub(r"(\n\d*\[)(\d+(?:-I|[A-Z]{0,2})) (?=[“\"])", r"\1\2. ", body)
+
+    preamble_match = re.search(cfg.preamble_pattern, body, re.DOTALL | re.I)
+    preamble_text = normalize(preamble_match.group(0)) if preamble_match else ""
+
+    meta = {"source": cfg.pdf.name, "editionNote": EDITION_NOTE, **cfg.meta}
     act = re.search(r"ACT NO\.\s*(\d+\s+OF\s+\d{4})", body, re.I)
     if act:
         meta["actNumber"] = act.group(1)
@@ -232,11 +278,7 @@ def main() -> None:
                 partId="preamble",
                 partTitle="Preamble",
                 officialText=preamble_text,
-                simpleText=(
-                    "The IPC was enacted to create one general criminal code for India, "
-                    "replacing a patchwork of separate laws so offences and punishments "
-                    "could be defined clearly and applied consistently."
-                ),
+                simpleText=cfg.preamble_simple,
                 status="active",
                 explainerReviewed=True,
             )
@@ -245,17 +287,17 @@ def main() -> None:
     spans = split_sections(body, order, titles)
     for num, start, end in spans:
         chunk = body[start:end].strip()
-        ch_title = section_chapter.get(num, "Indian Penal Code")
+        ch_title = section_chapter.get(num, cfg.meta["lawName"])
         pid = part_ids.get(ch_title)
         if not pid:
             pid = chapter_id(ch_title)
             part_ids[ch_title] = pid
-            ch_num_match = re.search(r"CHAPTER\s+([IVXLC]+|\d+)", ch_title, re.I)
+            ch_num_match = re.search(r"CHAPTER\s+([IVXLC]+[A-Z]?|\d+)\b", ch_title, re.I)
             parts_meta.append(
                 {
                     "id": pid,
                     "number": ch_num_match.group(1).upper() if ch_num_match else "",
-                    "title": re.sub(r"^CHAPTER\s+[IVXLC\d]+\s*", "", ch_title, flags=re.I).strip()
+                    "title": re.sub(r"^CHAPTER\s+[IVXLC\d]+[A-Z]?\b\s*", "", ch_title, flags=re.I).strip()
                     or ch_title,
                 }
             )
@@ -291,9 +333,13 @@ def main() -> None:
         "parts": parts_meta,
         "articles": [asdict(e) for e in entries],
     }
-    OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
-    OUT_PATH.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"IPC: {len(entries)} entries from {len(spans)} sections ({len(order)} in contents)")
+    cfg.out.parent.mkdir(parents=True, exist_ok=True)
+    cfg.out.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"{cfg.label}: {len(entries)} entries from {len(spans)} sections ({len(order)} in contents)")
+
+
+def main() -> None:
+    build(IPC)
 
 
 if __name__ == "__main__":

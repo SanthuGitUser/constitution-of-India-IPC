@@ -39,7 +39,7 @@ export function useLawData(jsonPath: string) {
       if (!data || !query.trim()) return [];
       // "ipc 302" on the BNS tab (or "bns 103" on the IPC tab): look up by the
       // equivalent section in the other law
-      const cross = query.trim().toLowerCase().match(/^(ipc|bns)\s*(?:s\.?|sec\.?|section)?\s*(\d+[a-z-]{0,2})$/);
+      const cross = query.trim().toLowerCase().match(/^(ipc|bns|bnss|crpc)\s*(?:s\.?|sec\.?|section)?\s*(\d+[a-z-]{0,2})$/);
       if (cross && data.meta.correspondsLaw === cross[1]) {
         const target = cross[2].toUpperCase().replace(/^(\d+)I$/, "$1-I");
         const hits = data.articles.filter((a) => a.correspondsTo?.includes(target));

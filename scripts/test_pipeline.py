@@ -86,7 +86,7 @@ def test_bns_repeal_section_not_flagged_omitted() -> None:
 
 
 def test_correspondence_row_patterns() -> None:
-    from parse_bns_ipc_table import BNS_START, IPC_START
+    from parse_correspondence import BNS_START, OLD_START as IPC_START
 
     assert BNS_START.match("103. Murder").group(1) == "103"
     assert BNS_START.match("29.").group(1) == "29"
@@ -94,3 +94,11 @@ def test_correspondence_row_patterns() -> None:
     assert IPC_START.match("228A (3)").group(1) == "228A"
     assert IPC_START.match("171-I. Failure to keep election accounts").group(1) == "171-I"
     assert IPC_START.match("376DA.Punishment").group(1) == "376DA"
+
+
+def test_crpc_table_patterns() -> None:
+    from parse_correspondence import MERGED_OLD, OLD_START
+
+    assert OLD_START.match("151 Arrest to prevent commission").group(1) == "151"
+    assert OLD_START.match("41A.   Notice of appearance").group(1) == "41A"
+    assert MERGED_OLD.search(" Language of record of evidence.  277. Language").group(1) == "277"
