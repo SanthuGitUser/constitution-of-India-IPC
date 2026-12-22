@@ -55,3 +55,42 @@ def test_omitted() -> None:
 
 def test_shall_rewrites() -> None:
     assert simplify_phrasing("There shall be a President") == "There will be a President"
+
+
+def test_bns_summary_uses_main_clause_not_explanation() -> None:
+    s = build_simple_summary(
+        "303. (1) Whoever, intending to take dishonestly any movable property out of the "
+        "possession of any person without that person's consent, moves that property, is said "
+        "to commit theft. Explanation 1.—A thing so long as it is attached to the earth is not "
+        "the subject of theft.",
+        "Theft",
+        unit_label="Section",
+        number="303",
+        status="active",
+        inline_heading=False,
+    )
+    assert "intending to take dishonestly" in s
+    assert "attached to the earth" not in s
+
+
+def test_bns_repeal_section_not_flagged_omitted() -> None:
+    s = build_simple_summary(
+        "358. (1) The Indian Penal Code is hereby repealed.",
+        "Repeal and savings",
+        unit_label="Section",
+        number="358",
+        status="active",
+        inline_heading=False,
+    )
+    assert "no longer in force" not in s
+
+
+def test_correspondence_row_patterns() -> None:
+    from parse_bns_ipc_table import BNS_START, IPC_START
+
+    assert BNS_START.match("103. Murder").group(1) == "103"
+    assert BNS_START.match("29.").group(1) == "29"
+    assert BNS_START.match("120(1)").group(1) == "120"
+    assert IPC_START.match("228A (3)").group(1) == "228A"
+    assert IPC_START.match("171-I. Failure to keep election accounts").group(1) == "171-I"
+    assert IPC_START.match("376DA.Punishment").group(1) == "376DA"

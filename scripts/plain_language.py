@@ -14,15 +14,18 @@ def _normalize_space(text: str) -> str:
     return text
 
 
-def extract_operative(official: str) -> str:
-    body = re.sub(r"^\d+[A-Z]{0,2}\.\s+", "", official.strip(), count=1)
+def extract_operative(official: str, inline_heading: bool = True) -> str:
+    body = re.sub(r"^\d+[A-Z]{0,2}\.\s*", "", official.strip(), count=1)
+    if not inline_heading:
+        # BNS style: "(1) Whoever ..." with the heading in the margin, not before an em dash
+        body = re.sub(r"^\(1\)\s*", "", body)
     if re.match(r"^\[", body):
         return _normalize_space(body)
 
-    m = EM_DASH.search(body)
+    m = EM_DASH.search(body) if inline_heading else None
     if m:
         body = body[m.end() :]
-    else:
+    elif inline_heading:
         # Preamble or heading-only lines
         if ".—" in body:
             body = body.split(".—", 1)[-1]
@@ -85,7 +88,7 @@ def _sentences(text: str, max_count: int = 2) -> list[str]:
             continue
         if re.match(r"^\([a-z]\)", part, re.I):
             continue
-        if part.lower().startswith("illustration"):
+        if re.match(r"(illustration|explanation|exception|provided)", part, re.I):
             break
         picked.append(part)
         if len(picked) >= max_count:
@@ -100,9 +103,10 @@ def build_simple_summary(
     unit_label: str,
     number: str,
     status: str,
+    inline_heading: bool = True,
 ) -> str:
-    if status == "omitted" or re.search(
-        r"\b(Omitted|Repealed|Rep\.)\b", official[:220], re.I
+    if status == "omitted" or inline_heading and re.search(
+        r"(?:\b(?:Omitted|Repealed)\b|\bRep\.\s)", official[:220], re.I
     ):
         label = f"{unit_label} {number}".strip() or title
         return (
@@ -110,7 +114,7 @@ def build_simple_summary(
             "It is kept in the code only for historical reference."
         )
 
-    operative = extract_operative(official)
+    operative = extract_operative(official, inline_heading)
     operative = simplify_phrasing(operative)
 
     sents = _sentences(operative, 2)

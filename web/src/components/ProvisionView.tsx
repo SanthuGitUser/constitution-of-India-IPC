@@ -1,11 +1,14 @@
-import type { LawMeta, Provision } from "../types";
+import { LAW_CONFIG, type LawMeta, type LawTab, type Provision } from "../types";
 
 type Props = {
   provision: Provision;
   meta: LawMeta;
+  onOpenRelated?: (law: LawTab, number: string) => void;
 };
 
-export function ProvisionView({ provision, meta }: Props) {
+export function ProvisionView({ provision, meta, onOpenRelated }: Props) {
+  const otherLaw = meta.correspondsLaw;
+  const related = provision.correspondsTo ?? [];
   const unit = meta.unitLabel ?? "Article";
   const law = meta.lawName ?? "Constitution of India";
   const heading = provision.number
@@ -37,6 +40,38 @@ export function ProvisionView({ provision, meta }: Props) {
           </p>
         )}
       </header>
+
+      {otherLaw && provision.number && (
+        <aside className="related" aria-label="Equivalent provision">
+          <span className="related-label">
+            {otherLaw === "bns" ? "Now in BNS" : "Was in IPC"}
+          </span>
+          {related.length > 0 ? (
+            <span className="related-links">
+              {related.map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  className="related-chip"
+                  onClick={() => onOpenRelated?.(otherLaw, n)}
+                >
+                  {LAW_CONFIG[otherLaw].shortName} {n}
+                </button>
+              ))}
+            </span>
+          ) : (
+            <span className="related-none">
+              {provision.isNew
+                ? "New in the BNS — no IPC equivalent."
+                : provision.droppedInSuccessor
+                  ? "Dropped — not carried into the BNS."
+                  : provision.status === "omitted"
+                    ? "Repealed before the BNS — no equivalent."
+                    : "No direct equivalent listed in the correspondence table."}
+            </span>
+          )}
+        </aside>
+      )}
 
       <div className="dual-read">
         <section

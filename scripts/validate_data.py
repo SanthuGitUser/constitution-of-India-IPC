@@ -15,7 +15,8 @@ DATA = ROOT / "web" / "public" / "data"
 # Expected totals for the source editions in this repo (contents entries).
 EXPECT = {
     "constitution.json": {"min_units": 495, "parts": 25, "must_have": ["14", "19", "21", "32", "243ZH", "370", "368"]},
-    "ipc.json": {"min_units": 565, "parts": 23, "must_have": ["17", "96", "120B", "124A", "302", "375", "420", "511"]},
+    "ipc.json": {"min_units": 574, "parts": 23, "must_have": ["17", "96", "120B", "124A", "171-I", "302", "375", "376AB", "420", "511"]},
+    "bns.json": {"min_units": 358, "parts": 20, "must_have": ["1", "4", "63", "103", "111", "113", "152", "303", "318", "356", "358"]},
 }
 JUNK = re.compile(r"\d\*{3}|STATE AMENDMENT")
 MAX_OFFICIAL = 25_000
@@ -56,10 +57,38 @@ def check(name: str, rules: dict) -> list[str]:
     return errs
 
 
+# Known pairs from the official correspondence (IPC -> BNS).
+KNOWN_PAIRS = {"302": "103", "304B": "80", "375": "63", "378": "303", "420": "318", "499": "356", "498A": "85", "121": "147"}
+
+
+def check_correspondence() -> list[str]:
+    errs: list[str] = []
+    ipc = json.loads((DATA / "ipc.json").read_text(encoding="utf-8"))
+    bns = json.loads((DATA / "bns.json").read_text(encoding="utf-8"))
+    ipc_by = {a["number"]: a for a in ipc["articles"] if a["number"]}
+    bns_by = {a["number"]: a for a in bns["articles"] if a["number"]}
+    for a in bns_by.values():
+        for n in a.get("correspondsTo", []):
+            if n not in ipc_by:
+                errs.append(f"BNS {a['number']} -> unknown IPC {n}")
+            elif a["number"] not in ipc_by[n].get("correspondsTo", []):
+                errs.append(f"BNS {a['number']} -> IPC {n} not mirrored")
+        if not a.get("correspondsTo") and not a.get("isNew"):
+            errs.append(f"BNS {a['number']}: no IPC link and not marked new")
+    for ipc_n, bns_n in KNOWN_PAIRS.items():
+        if bns_n not in ipc_by.get(ipc_n, {}).get("correspondsTo", []):
+            errs.append(f"expected IPC {ipc_n} -> BNS {bns_n}")
+    for n in ["124A", "377", "497", "309"]:
+        if not ipc_by[n].get("droppedInSuccessor"):
+            errs.append(f"IPC {n} should be marked as dropped in the BNS")
+    return errs
+
+
 def main() -> int:
     failed = False
-    for name, rules in EXPECT.items():
-        errs = check(name, rules)
+    results = [(name, check(name, rules)) for name, rules in EXPECT.items()]
+    results.append(("IPC<->BNS correspondence", check_correspondence()))
+    for name, errs in results:
         print(f"{name}: {'OK' if not errs else f'{len(errs)} problem(s)'}")
         for e in errs[:40]:
             print("  -", e)

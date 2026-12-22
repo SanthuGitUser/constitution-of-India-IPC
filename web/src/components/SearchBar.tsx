@@ -131,7 +131,11 @@ export function SearchBar({ meta, onSearch, onSelect }: Props) {
           ref={inputRef}
           id="law-search"
           type="search"
-          placeholder={`Search ${unit.toLowerCase()} (e.g. 302) or keyword…`}
+          placeholder={
+            meta.correspondsLaw
+              ? `Search ${unit.toLowerCase()}, keyword, or "${meta.correspondsLaw.toUpperCase()} ${meta.correspondsLaw === "ipc" ? "302" : "103"}"…`
+              : `Search ${unit.toLowerCase()} (e.g. 21) or keyword…`
+          }
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onFocus={() => {

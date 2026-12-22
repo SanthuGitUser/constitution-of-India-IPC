@@ -3,12 +3,12 @@ import { ProvisionView } from "./components/ProvisionView";
 import { SearchBar } from "./components/SearchBar";
 import { Sidebar } from "./components/Sidebar";
 import { useLawData } from "./hooks/useLawData";
-import { LAW_CONFIG, type LawTab, type Provision } from "./types";
+import { LAW_CONFIG, LAW_TABS, type LawTab, type Provision } from "./types";
 import "./App.css";
 
 function tabFromSearch(): LawTab {
   const t = new URLSearchParams(window.location.search).get("law");
-  return t === "ipc" ? "ipc" : "constitution";
+  return LAW_TABS.includes(t as LawTab) ? (t as LawTab) : "constitution";
 }
 
 function provisionFromHash(articles: Provision[], tab: LawTab): Provision | undefined {
@@ -21,7 +21,7 @@ function provisionFromHash(articles: Provision[], tab: LawTab): Provision | unde
 
 type WorkspaceProps = {
   tab: LawTab;
-  onTabChange: (tab: LawTab) => void;
+  onTabChange: (tab: LawTab, provisionId?: string) => void;
 };
 
 function LawWorkspace({ tab, onTabChange }: WorkspaceProps) {
@@ -63,24 +63,21 @@ function LawWorkspace({ tab, onTabChange }: WorkspaceProps) {
             <span className="brand-mark" aria-hidden="true" />
             <div>
               <p className="brand-title">Indian Law — Plain Guide</p>
-              <p className="brand-sub">Constitution &amp; IPC · English</p>
+              <p className="brand-sub">Constitution, BNS &amp; IPC · English</p>
             </div>
           </div>
           <nav className="law-tabs" aria-label="Choose law">
-            <button
-              type="button"
-              className={tab === "constitution" ? "active" : undefined}
-              onClick={() => onTabChange("constitution")}
-            >
-              Constitution
-            </button>
-            <button
-              type="button"
-              className={tab === "ipc" ? "active" : undefined}
-              onClick={() => onTabChange("ipc")}
-            >
-              IPC
-            </button>
+            {LAW_TABS.map((t) => (
+              <button
+                key={t}
+                type="button"
+                className={tab === t ? "active" : undefined}
+                aria-pressed={tab === t}
+                onClick={() => onTabChange(t)}
+              >
+                {LAW_CONFIG[t].shortName}
+              </button>
+            ))}
           </nav>
         </div>
 
@@ -131,7 +128,13 @@ function LawWorkspace({ tab, onTabChange }: WorkspaceProps) {
               onSelect={selectProvision}
             />
             <main>
-              <ProvisionView provision={selected} meta={data.meta} />
+              <ProvisionView
+                provision={selected}
+                meta={data.meta}
+                onOpenRelated={(law, number) =>
+                  onTabChange(law, `section-${number.toLowerCase()}`)
+                }
+              />
             </main>
           </div>
           <footer className="site-footer">
@@ -151,12 +154,14 @@ function LawWorkspace({ tab, onTabChange }: WorkspaceProps) {
 function App() {
   const [tab, setTab] = useState<LawTab>(tabFromSearch);
 
-  const switchTab = (next: LawTab) => {
-    setTab(next);
+  const switchTab = (next: LawTab, provisionId?: string) => {
     const url = new URL(window.location.href);
     url.searchParams.set("law", next);
-    url.hash = `${next}-${LAW_CONFIG[next].defaultId}`;
-    window.history.replaceState(null, "", url.toString());
+    url.hash = `${next}-${provisionId ?? LAW_CONFIG[next].defaultId}`;
+    // push (not replace) when following a cross-law link so Back returns
+    if (provisionId) window.history.pushState(null, "", url.toString());
+    else window.history.replaceState(null, "", url.toString());
+    setTab(next);
   };
 
   useEffect(() => {
@@ -167,7 +172,7 @@ function App() {
 
   return (
     <div className="app-shell">
-      <LawWorkspace tab={tab} onTabChange={switchTab} />
+      <LawWorkspace key={tab} tab={tab} onTabChange={switchTab} />
     </div>
   );
 }

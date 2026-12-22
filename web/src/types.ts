@@ -9,6 +9,9 @@ export type LawMeta = {
   /** Set when the law has been repealed / replaced by a newer statute. */
   replacedBy?: string;
   replacedOn?: string;
+  /** Law whose section numbers appear in each provision's `correspondsTo`. */
+  correspondsLaw?: LawTab;
+  correspondenceSource?: string;
 };
 
 export type Part = {
@@ -27,6 +30,12 @@ export type Provision = {
   simpleText: string;
   status: "active" | "omitted";
   explainerReviewed: boolean;
+  /** Equivalent section numbers in `meta.correspondsLaw` (IPC <-> BNS). */
+  correspondsTo?: string[];
+  /** BNS: section with no IPC counterpart. */
+  isNew?: boolean;
+  /** IPC: offence not carried into the BNS. */
+  droppedInSuccessor?: boolean;
 };
 
 export type LawData = {
@@ -35,7 +44,9 @@ export type LawData = {
   articles: Provision[];
 };
 
-export type LawTab = "constitution" | "ipc";
+export type LawTab = "constitution" | "ipc" | "bns";
+
+export const LAW_TABS: LawTab[] = ["constitution", "bns", "ipc"];
 
 /** JSON paths respect Vite `base` (needed for GitHub Pages under /<repo>/). */
 const dataPath = (name: string) =>
@@ -54,6 +65,11 @@ export const LAW_CONFIG: Record<
     path: dataPath("ipc.json"),
     defaultId: "preamble",
     shortName: "IPC",
+  },
+  bns: {
+    path: dataPath("bns.json"),
+    defaultId: "preamble",
+    shortName: "BNS",
   },
 };
 

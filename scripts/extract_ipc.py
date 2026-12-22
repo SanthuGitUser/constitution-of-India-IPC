@@ -21,7 +21,7 @@ PDF_PATH = ROOT / "ipc-english.pdf"
 OUT_PATH = ROOT / "web" / "public" / "data" / "ipc.json"
 
 CHAPTER_LINE = re.compile(r"^CHAPTER\s+([IVXLC]+|\d+)\b", re.I)
-SECTION_LINE = re.compile(r"^(\d+[A-Z]?)\.\s*(.*)$")
+SECTION_LINE = re.compile(r"^(\d+(?:-I|[A-Z]{0,2}))\.\s*(.*)$")
 
 
 def parse_arrangement(doc: fitz.Document) -> tuple[list[str], dict[str, str], dict[str, str]]:
@@ -112,7 +112,7 @@ def is_section_anchor(body: str, anchor: int, num: str) -> bool:
     head = window[:220]
     if ".—" in head or ".\u2014" in head:
         return True
-    if re.search(r"\b(Omitted|Repealed|Rep\.)\b", head[:140]):
+    if re.search(r"(?:\b(?:Omitted|Repealed)\b|\bRep\.\s)", head[:140]):
         return True
     return False
 
@@ -156,7 +156,7 @@ def split_sections(body: str, order: list[str], titles: dict[str, str] | None = 
 
 def section_status(text: str) -> str:
     head = text[:160]
-    if re.search(r"\b(Omitted|Repealed|Rep\.)\b", head, re.I):
+    if re.search(r"(?:\b(?:Omitted|Repealed)\b|\bRep\.\s)", head, re.I):
         return "omitted"
     return "active"
 
@@ -196,7 +196,7 @@ def main() -> None:
     body = "\n\n".join(doc[i].get_text("text") for i in range(start_page, doc.page_count))
     body = re.sub(r"\n{3,}", "\n\n", body)
     # Source typo: a heading like '1[17 “Government”.—' is missing the dot after the number.
-    body = re.sub(r"(\n\d*\[)(\d+[A-Z]?) (?=[“\"])", r"\1\2. ", body)
+    body = re.sub(r"(\n\d*\[)(\d+(?:-I|[A-Z]{0,2})) (?=[“\"])", r"\1\2. ", body)
 
     preamble_match = re.search(
         r"Preamble\.—(.+?)(?=\n1\.\s+Title and extent)",
@@ -262,11 +262,16 @@ def main() -> None:
 
         title = titles.get(num, "")
         if not title:
-            head = re.match(r"^\d+[A-Z]?\.\s+([^.—\n]+)", chunk)
+            head = re.match(r"^\d+(?:-I|[A-Z]{0,2})\.\s+([^.—\n]+)", chunk)
             title = head.group(1).strip() if head else f"Section {num}"
 
         official = normalize(chunk)
         status = section_status(chunk)
+        if status == "omitted" or title.strip("[]. ").lower() in {"repealed", "omitted"}:
+            status = "omitted"
+            old_name = re.match(r"^\d+[A-Z-]*\.\s*\[([^\]]+)\]", official)
+            if old_name:
+                title = old_name.group(1).strip(" .") + " (repealed)"
         entries.append(
             Entry(
                 id=f"section-{num.lower()}",

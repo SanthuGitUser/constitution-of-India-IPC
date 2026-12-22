@@ -37,13 +37,22 @@ export function useLawData(jsonPath: string) {
   const search = useCallback(
     (query: string, limit = 12): Provision[] => {
       if (!data || !query.trim()) return [];
+      // "ipc 302" on the BNS tab (or "bns 103" on the IPC tab): look up by the
+      // equivalent section in the other law
+      const cross = query.trim().toLowerCase().match(/^(ipc|bns)\s*(?:s\.?|sec\.?|section)?\s*(\d+[a-z-]{0,2})$/);
+      if (cross && data.meta.correspondsLaw === cross[1]) {
+        const target = cross[2].toUpperCase().replace(/^(\d+)I$/, "$1-I");
+        const hits = data.articles.filter((a) => a.correspondsTo?.includes(target));
+        if (hits.length) return hits.slice(0, limit);
+      }
+
       // accept "21", "Article 21", "sec. 302", "s 124A"
       const q = query
         .trim()
         .toLowerCase()
         .replace(/^(article|art\.?|section|sec\.?|s\.?)\s*/, "");
 
-      if (/^\d+[a-z]{0,2}$/.test(q)) {
+      if (/^\d+(?:-i|[a-z]{0,2})$/.test(q)) {
         const exact = data.articles.find((a) => a.number.toLowerCase() === q);
         if (exact) return [exact];
         const prefix = data.articles
