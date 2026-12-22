@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Fuse from "fuse.js";
 import type { LawData, Provision } from "../types";
 
@@ -34,26 +34,28 @@ export function useLawData(jsonPath: string) {
     });
   }, [data]);
 
-  const search = (query: string, limit = 12): Provision[] => {
-    if (!data || !query.trim()) return [];
-    const q = query.trim().toLowerCase();
+  const search = useCallback(
+    (query: string, limit = 12): Provision[] => {
+      if (!data || !query.trim()) return [];
+      // accept "21", "Article 21", "sec. 302", "s 124A"
+      const q = query
+        .trim()
+        .toLowerCase()
+        .replace(/^(article|art\.?|section|sec\.?|s\.?)\s*/, "");
 
-    if (/^\d+[a-z]?$/.test(q)) {
-      const exact = data.articles.find(
-        (a) => a.number.toLowerCase() === q,
-      );
-      if (exact) return [exact];
-    }
+      if (/^\d+[a-z]{0,2}$/.test(q)) {
+        const exact = data.articles.find((a) => a.number.toLowerCase() === q);
+        if (exact) return [exact];
+        const prefix = data.articles
+          .filter((a) => a.number && a.number.toLowerCase().startsWith(q))
+          .slice(0, limit);
+        if (prefix.length) return prefix;
+      }
 
-    if (/^\d+[a-z]?$/.test(q)) {
-      const prefix = data.articles
-        .filter((a) => a.number && a.number.toLowerCase().startsWith(q))
-        .slice(0, limit);
-      if (prefix.length) return prefix;
-    }
-
-    return fuse?.search(q, { limit }).map((r) => r.item) ?? [];
-  };
+      return fuse?.search(q, { limit }).map((r) => r.item) ?? [];
+    },
+    [data, fuse],
+  );
 
   return { data, error, loading, search };
 }

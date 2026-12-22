@@ -6,6 +6,9 @@ export type LawMeta = {
   unitLabel?: string;
   partLabel?: string;
   actNumber?: string;
+  /** Set when the law has been repealed / replaced by a newer statute. */
+  replacedBy?: string;
+  replacedOn?: string;
 };
 
 export type Part = {

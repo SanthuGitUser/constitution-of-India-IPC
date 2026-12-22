@@ -14,6 +14,7 @@ import fitz
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from plain_language import build_simple_summary
+from splitting import ordered_starts, title_matches
 
 ROOT = Path(__file__).resolve().parents[1]
 PDF_PATH = ROOT / "20240716890312078.pdf"
@@ -64,7 +65,7 @@ def clean_boilerplate(text: str) -> str:
 
 
 def article_sort_key(num: str) -> tuple[int, str]:
-    m = re.fullmatch(r"(\d+)([A-Z]?)", num)
+    m = re.fullmatch(r"(\d+)([A-Z]{0,2})", num)
     if not m:
         return (9999, num)
     return (int(m.group(1)), m.group(2))
@@ -84,7 +85,7 @@ def parse_contents(doc: fitz.Document) -> tuple[list[str], dict[str, str]]:
         idx = 0
         while idx < len(lines):
             line = lines[idx]
-            m = re.match(r"^\[?(\d+[A-Z]?)\.\s*(.*)$", line)
+            m = re.match(r"^\[?(\d+[A-Z]{0,2})\.\s*(.*)$", line)
             if m:
                 num = m.group(1)
                 rest = m.group(2).strip()
@@ -96,7 +97,7 @@ def parse_contents(doc: fitz.Document) -> tuple[list[str], dict[str, str]]:
                 idx += 1
                 while idx < len(lines):
                     nxt = lines[idx]
-                    if re.match(r"^\[?(\d+[A-Z]?)\.", nxt):
+                    if re.match(r"^\[?(\d+[A-Z]{0,2})\.", nxt):
                         break
                     if nxt.upper().startswith("PART "):
                         break
@@ -200,19 +201,13 @@ def find_article_start(body: str, num: str, search_from: int) -> int | None:
         pos = m.end()
 
 
-def split_by_contents(body: str, order: list[str]) -> list[tuple[str, int, int]]:
-    starts: list[tuple[str, int]] = []
-    search_from = 0
-    for num in order:
-        anchor = find_article_start(body, num, search_from)
-        if anchor is None:
-            continue
-        if starts and anchor <= starts[-1][1]:
-            anchor = find_article_start(body, num, starts[-1][1] + 8)
-            if anchor is None:
-                continue
-        starts.append((num, anchor))
-        search_from = anchor + 8
+def split_by_contents(body: str, order: list[str], titles: dict[str, str] | None = None) -> list[tuple[str, int, int]]:
+    titles = titles or {}
+
+    def accept(b: str, i: int, n: str) -> bool:
+        return is_constitution_article_anchor(b, i, n) or title_matches(b, i, n, titles.get(n, ""))
+
+    starts = ordered_starts(body, order, accept)
 
     spans: list[tuple[str, int, int]] = []
     schedule_start = len(body)
@@ -227,22 +222,51 @@ def split_by_contents(body: str, order: list[str]) -> list[tuple[str, int, int]]
     return spans
 
 
+PART_TITLES: dict[str, str] = {
+    "I": "The Union and its Territory",
+    "II": "Citizenship",
+    "III": "Fundamental Rights",
+    "IV": "Directive Principles of State Policy",
+    "IVA": "Fundamental Duties",
+    "V": "The Union",
+    "VI": "The States",
+    "VII": "The States in Part B of the First Schedule (Repealed)",
+    "VIII": "The Union Territories",
+    "IX": "The Panchayats",
+    "IXA": "The Municipalities",
+    "IXB": "The Co-operative Societies",
+    "X": "The Scheduled and Tribal Areas",
+    "XI": "Relations between the Union and the States",
+    "XII": "Finance, Property, Contracts and Suits",
+    "XIII": "Trade, Commerce and Intercourse within the Territory of India",
+    "XIV": "Services under the Union and the States",
+    "XIVA": "Tribunals",
+    "XV": "Elections",
+    "XVI": "Special Provisions relating to certain Classes",
+    "XVII": "Official Language",
+    "XVIII": "Emergency Provisions",
+    "XIX": "Miscellaneous",
+    "XX": "Amendment of the Constitution",
+    "XXI": "Temporary, Transitional and Special Provisions",
+    "XXII": "Short Title, Commencement, Authoritative Text in Hindi and Repeals",
+}
+
+
 def assign_parts(body: str, spans: list[tuple[str, int, int]]) -> dict[str, tuple[str, str]]:
-    part_header = re.compile(
-        r"PART\s+([IVXLC]+|\d+)\s*\n([^\n]+)",
-        re.IGNORECASE,
-    )
+    """Map each article to the last PART heading that precedes it in the body."""
+    headers = [
+        (m.start(), m.group(1).upper())
+        for m in re.finditer(r"(?:^|\n)\s*\d*\[?PART\s+([IVXLC]+[AB]?)\s*\n", body)
+        if m.group(1).upper() in PART_TITLES
+    ]
     mapping: dict[str, tuple[str, str]] = {}
-    current = ("part-i", "THE UNION AND ITS TERRITORY")
-    for num, start, end in spans:
-        chunk_head = body[max(0, start - 120) : start + 80]
-        headers = list(part_header.finditer(chunk_head))
-        if headers:
-            h = headers[-1]
-            part_num = h.group(1).upper()
-            part_title = re.sub(r"\s+", " ", h.group(2).strip())
-            current = (f"part-{part_num.lower()}", part_title)
-        mapping[num] = current
+    for num, start, _end in spans:
+        current = "I"
+        for pos, pnum in headers:
+            if pos > start:
+                break
+            current = pnum
+        mapping[num] = (f"part-{current.lower()}", PART_TITLES[current])
     return mapping
 
 
@@ -257,7 +281,7 @@ def main() -> None:
 
     meta = {
         "source": PDF_PATH.name,
-        "editionNote": "Plain-language summaries appear beside official text; summaries are AI-assisted drafts for learning.",
+        "editionNote": "Plain-language summaries are automatically generated drafts for learning; always rely on the official text.",
         "lawName": "Constitution of India",
         "unitLabel": "Article",
         "partLabel": "Part",
@@ -266,7 +290,7 @@ def main() -> None:
     if m:
         meta["asOn"] = m.group(1)
 
-    spans = split_by_contents(body, order)
+    spans = split_by_contents(body, order, titles)
     part_for = assign_parts(body, spans)
 
     parts_meta: list[dict] = [{"id": "preamble", "number": "", "title": "Preamble"}]
@@ -308,7 +332,7 @@ def main() -> None:
 
         title = titles.get(num, "")
         if not title:
-            head = re.match(r"^\d+[A-Z]?\.\s+([^.—\n]+)", chunk)
+            head = re.match(r"^\d+[A-Z]{0,2}\.\s+([^.—\n]+)", chunk)
             title = head.group(1).strip() if head else f"Article {num}"
 
         official = normalize_official(chunk)
@@ -327,6 +351,35 @@ def main() -> None:
                 explainerReviewed=False,
             )
         )
+
+    # Provisions listed in the contents but omitted from the body text: keep a stub so
+    # searches for them explain that they were repealed instead of returning nothing.
+    found = {a.number for a in articles}
+    for num in order:
+        if num in found or not re.fullmatch(r"\d{1,3}[A-Z]{0,2}", num):
+            continue
+        t = titles.get(num, "")
+        if "omitted" not in t.lower():
+            continue
+        clean = re.sub(r"\s*[—⎯-]+\s*Omitted\.?$", "", t, flags=re.I).strip(" .[]") or f"Article {num}"
+        prev_parts = [a for a in articles if a.number and article_sort_key(a.number) < article_sort_key(num)]
+        pid, ptitle = (prev_parts[-1].partId, prev_parts[-1].partTitle) if prev_parts else ("part-i", PART_TITLES["I"])
+        articles.append(
+            Article(
+                id=f"article-{num.lower()}",
+                number=num,
+                title=clean,
+                partId=pid,
+                partTitle=ptitle,
+                officialText=f"{num}. [{clean}.] Omitted.",
+                simpleText=f"Article {num} is no longer in force (omitted by a constitutional amendment). It is listed only for historical reference.",
+                status="omitted",
+                explainerReviewed=False,
+            )
+        )
+    preamble_items = [a for a in articles if not a.number]
+    numbered = sorted((a for a in articles if a.number), key=lambda a: article_sort_key(a.number))
+    articles = preamble_items + numbered
 
     payload = {"meta": meta, "parts": parts_meta, "articles": [asdict(a) for a in articles]}
     OUT_PATH.parent.mkdir(parents=True, exist_ok=True)

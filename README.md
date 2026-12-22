@@ -41,6 +41,21 @@ Open the local URL (usually `http://localhost:5173`).
 
 Re-run the matching script after replacing a PDF.
 
+## Tests and data checks
+
+```powershell
+python -m pytest -q scripts        # unit tests for splitting + summaries
+python scripts/validate_data.py    # completeness checks on the generated JSON
+```
+
+Both run in the Pages workflow before the build, so incomplete data cannot be deployed.
+Current coverage: **Constitution 501 entries (all 25 parts in force)**, **IPC 570 sections (all 23 chapters)**.
+
+## Note on the IPC
+
+The IPC was replaced by the **Bharatiya Nyaya Sanhita, 2023 (BNS)** from **1 July 2024**. The app shows a banner saying so;
+the IPC still applies to offences committed before that date.
+
 ## Disclaimer
 
 Plain-language summaries are for learning only. Use the official Gazette or government publication for legal proceedings.

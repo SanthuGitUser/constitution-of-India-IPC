@@ -33,7 +33,7 @@ export function ProvisionView({ provision, meta }: Props) {
             <span className="draft-note-icon" aria-hidden="true">
               ✦
             </span>
-            Summary is an AI-assisted draft — official text is on the right.
+            Summary is an automatically generated draft — rely on the official text.
           </p>
         )}
       </header>

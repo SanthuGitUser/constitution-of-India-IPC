@@ -14,6 +14,7 @@ import fitz
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from plain_language import build_simple_summary
+from splitting import ordered_starts, title_matches
 
 ROOT = Path(__file__).resolve().parents[1]
 PDF_PATH = ROOT / "ipc-english.pdf"
@@ -53,6 +54,10 @@ def parse_arrangement(doc: fitz.Document) -> tuple[list[str], dict[str, str], di
                         title_bits.append(lines[idx])
                     idx += 1
                 current_chapter = re.sub(r"\s+", " ", " ".join(title_bits))
+                # drop mixed-case sub-heading ("... HUMAN BODY Of offences affecting life")
+                current_chapter = re.sub(r"\s+Of [a-z][^A-Z]*$", "", current_chapter)
+                current_chapter = current_chapter.replace("NAVYAND", "NAVY AND")
+                current_chapter = re.sub(r"(CHAPTER [IVXLC]+ )OR ", r"\1OF ", current_chapter)
                 continue
 
             m = SECTION_LINE.match(line)
@@ -71,6 +76,8 @@ def parse_arrangement(doc: fitz.Document) -> tuple[list[str], dict[str, str], di
                     title_parts.append(nxt)
                     idx += 1
                 title = re.sub(r"\s+", " ", " ".join(title_parts)).strip(" .")
+                # drop a trailing sub-heading pulled in from the contents ("... . Of theft")
+                title = re.sub(r"\.\s+Of [A-Za-z ,]+$", "", title).strip(" .")
                 if num not in seen:
                     order.append(num)
                     seen.add(num)
@@ -123,19 +130,13 @@ def find_section_start(body: str, num: str, search_from: int) -> int | None:
         pos = m.end()
 
 
-def split_sections(body: str, order: list[str]) -> list[tuple[str, int, int]]:
-    starts: list[tuple[str, int]] = []
-    search_from = 0
-    for num in order:
-        anchor = find_section_start(body, num, search_from)
-        if anchor is None:
-            continue
-        if starts and anchor <= starts[-1][1]:
-            anchor = find_section_start(body, num, starts[-1][1] + 5)
-            if anchor is None:
-                continue
-        starts.append((num, anchor))
-        search_from = anchor + 5
+def split_sections(body: str, order: list[str], titles: dict[str, str] | None = None) -> list[tuple[str, int, int]]:
+    titles = titles or {}
+
+    def accept(b: str, i: int, n: str) -> bool:
+        return is_section_anchor(b, i, n) or title_matches(b, i, n, titles.get(n, ""))
+
+    starts = ordered_starts(body, order, accept)
 
     end_limit = len(body)
     footnote_cut = body.find("\n\n\n\n")
@@ -194,6 +195,8 @@ def main() -> None:
     start_page = find_body_start_page(doc)
     body = "\n\n".join(doc[i].get_text("text") for i in range(start_page, doc.page_count))
     body = re.sub(r"\n{3,}", "\n\n", body)
+    # Source typo: a heading like '1[17 “Government”.—' is missing the dot after the number.
+    body = re.sub(r"(\n\d*\[)(\d+[A-Z]?) (?=[“\"])", r"\1\2. ", body)
 
     preamble_match = re.search(
         r"Preamble\.—(.+?)(?=\n1\.\s+Title and extent)",
@@ -204,12 +207,14 @@ def main() -> None:
 
     meta = {
         "source": PDF_PATH.name,
-        "editionNote": "Plain-language summaries appear beside official text; summaries are AI-assisted drafts for learning.",
+        "editionNote": "Plain-language summaries are automatically generated drafts for learning; always rely on the official text.",
         "lawName": "Indian Penal Code",
+        "replacedBy": "Bharatiya Nyaya Sanhita, 2023",
+        "replacedOn": "1 July 2024",
         "unitLabel": "Section",
         "partLabel": "Chapter",
     }
-    act = re.search(r"ACT NO\.\s*(\d+\s+OF\s+\d+)", body, re.I)
+    act = re.search(r"ACT NO\.\s*(\d+\s+OF\s+\d{4})", body, re.I)
     if act:
         meta["actNumber"] = act.group(1)
 
@@ -237,7 +242,7 @@ def main() -> None:
             )
         )
 
-    spans = split_sections(body, order)
+    spans = split_sections(body, order, titles)
     for num, start, end in spans:
         chunk = body[start:end].strip()
         ch_title = section_chapter.get(num, "Indian Penal Code")

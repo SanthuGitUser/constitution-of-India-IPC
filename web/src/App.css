@@ -586,3 +586,16 @@ main {
     white-space: normal;
   }
 }
+
+.replaced-banner {
+  max-width: 1280px;
+  margin: 0.75rem auto 0;
+  padding: 0.65rem 1rem;
+  border: 1px solid #e0b252;
+  border-left-width: 4px;
+  border-radius: 8px;
+  background: #fff8e6;
+  color: #5c4100;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
