@@ -102,3 +102,14 @@ def test_crpc_table_patterns() -> None:
     assert OLD_START.match("151 Arrest to prevent commission").group(1) == "151"
     assert OLD_START.match("41A.   Notice of appearance").group(1) == "41A"
     assert MERGED_OLD.search(" Language of record of evidence.  277. Language").group(1) == "277"
+
+
+def test_merged_old_number_after_full_stop() -> None:
+    from parse_correspondence import MERGED_OLD
+
+    m = MERGED_OLD.search(" Admissibility of electronic records. 65B. Admissibility of electronic")
+    assert m and m.group(1) == "65B"
+
+
+def test_shall_apply() -> None:
+    assert simplify_phrasing("Nothing in this Adhiniyam shall apply") == "Nothing in this Adhiniyam applies"

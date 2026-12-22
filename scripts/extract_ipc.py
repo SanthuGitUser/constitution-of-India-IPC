@@ -78,7 +78,7 @@ def parse_arrangement(
                     if nxt.upper() == "SECTIONS":
                         idx += 1
                         break
-                    if re.match(r"^THE \w+ SCHEDULE", nxt) or nxt.startswith("FORM NO"):
+                    if re.match(r"^THE (\w+ )?SCHEDULE", nxt) or nxt.startswith("FORM NO"):
                         break
                     title_parts.append(nxt)
                     idx += 1
@@ -215,6 +215,8 @@ class LawConfig:
     body_marker: str = "Preamble.—"
     body_page_range: tuple[int, int] = (10, 20)
     body_end_pattern: str | None = None
+    # (regex, replacement) applied to the contents titles and the body (source quirks)
+    fixes: list[tuple[str, str]] = field(default_factory=list)
     extra: dict = field(default_factory=dict)
 
 
@@ -247,8 +249,19 @@ def build(cfg: LawConfig) -> None:
     doc = fitz.open(cfg.pdf)
     start_page = find_body_start_page(doc, cfg.body_marker, *cfg.body_page_range)
     order, titles, section_chapter = parse_arrangement(doc, min(cfg.arrangement_pages, start_page))
+
+    def fix(text: str) -> str:
+        for pat, rep in cfg.fixes:
+            text = re.sub(pat, rep, text)
+        return text
+
+    titles = {k: fix(v).strip(" .") for k, v in titles.items()}
+    # a definitions section lists every defined term in the contents: keep the heading
+    titles = {k: re.split(r"\.\s+“", v, 1)[0] for k, v in titles.items()}
+    section_chapter = {k: fix(v) for k, v in section_chapter.items()}
     body = "\n\n".join(doc[i].get_text("text") for i in range(start_page, doc.page_count))
     body = re.sub(r"\n{3,}", "\n\n", body)
+    body = fix(body)
     if cfg.body_end_pattern:
         end = re.search(cfg.body_end_pattern, body)
         if end:
@@ -297,7 +310,7 @@ def build(cfg: LawConfig) -> None:
                 {
                     "id": pid,
                     "number": ch_num_match.group(1).upper() if ch_num_match else "",
-                    "title": re.sub(r"^CHAPTER\s+[IVXLC\d]+[A-Z]?\b\s*", "", ch_title, flags=re.I).strip()
+                    "title": re.sub(r"^CHAPTER\s+[IVXLC\d]+[A-Z]?\b[\s.—–-]*", "", ch_title, flags=re.I).strip()
                     or ch_title,
                 }
             )

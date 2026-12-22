@@ -3,6 +3,7 @@
 
   sources/bns-ipc-comparative.pdf   -> scripts/data/bns_ipc_map.json
   sources/bnss-crpc-comparative.pdf -> scripts/data/bnss_crpc_map.json
+  sources/bsa-iea-comparative.pdf   -> scripts/data/bsa_iea_map.json
 
 Output: {"source", "newToOld": {"103": ["302"], ...}, "newInLaw": [...], "deletedOld": [...]}
 """
@@ -22,7 +23,7 @@ BNS_START = re.compile(r"^(\d{1,3})(?:\.(?:\s+\S|\s*$)|\(\d+\))")
 # Old-law rows: "302.", "41A.", "171-I.", "228A (3)"
 OLD_START = re.compile(r"^(\d{1,3}(?:[A-Z]{0,2}|-I))(?:\.(?:\s*\S|\s*$)|\s*\(\d+\)|\s+(?=[A-Z][a-z]))")
 # Old-law number merged into the new-law cell: "312. Language of record.  277. La..."
-MERGED_OLD = re.compile(r"\s{2,}(\d{1,3}[A-Z]{0,2})\.\s+[A-Z]")
+MERGED_OLD = re.compile(r"(?:\s{2,}|\.\s+)(\d{1,3}[A-Z]{0,2})\.\s+[A-Z]")
 
 TABLES = [
     {
@@ -38,6 +39,12 @@ TABLES = [
         "out": "bnss_crpc_map.json",
         "source": "Corresponding Section Table of BNSS with Repealed Act (CrPC), Uttar Pradesh Police",
         "merged_rows": {"39": ["42"]},
+    },
+    {
+        "pdf": "bsa-iea-comparative.pdf",
+        "out": "bsa_iea_map.json",
+        "source": "Corresponding Section Table of BSA with Repealed Act (Indian Evidence Act), Uttar Pradesh Police",
+        "merged_rows": {},
     },
 ]
 
@@ -109,7 +116,7 @@ def parse(pdf: Path, source: str, merged_rows: dict[str, list[str]]) -> dict:
     for page in doc:
         lines = page_lines(page)
         for y, col, text in lines:
-            if col != "L" or not text.startswith("Deleted"):
+            if col != "L" or not text.lower().startswith("deleted"):
                 continue
             right = [(abs(y2 - y), t2) for y2, c2, t2 in lines if c2 == "R" and OLD_START.match(t2)]
             if right:

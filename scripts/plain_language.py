@@ -61,6 +61,7 @@ def simplify_phrasing(text: str) -> str:
         (r"\bshall also be liable to fine\b", "may also have to pay a fine"),
         (r"\bshall be liable to fine\b", "may have to pay a fine"),
         (r"\bshall be punishable\b", "can be punished"),
+        (r"\bshall apply\b", "applies"),
         (r"\bshall not\b", "must not"),
         (r"\bshall be\b", "will be"),
         (r"\bshall\b", "must"),

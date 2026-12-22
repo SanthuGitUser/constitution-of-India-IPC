@@ -44,10 +44,10 @@ export type LawData = {
   articles: Provision[];
 };
 
-export type LawTab = "constitution" | "bns" | "bnss" | "ipc" | "crpc";
+export type LawTab = "constitution" | "bns" | "bnss" | "bsa" | "ipc" | "crpc" | "iea";
 
 /** Current laws first, then the replaced ones. */
-export const LAW_TABS: LawTab[] = ["constitution", "bns", "bnss", "ipc", "crpc"];
+export const LAW_TABS: LawTab[] = ["constitution", "bns", "bnss", "bsa", "ipc", "crpc", "iea"];
 
 /** JSON paths respect Vite `base` (needed for GitHub Pages under /<repo>/). */
 const dataPath = (name: string) =>
@@ -81,6 +81,16 @@ export const LAW_CONFIG: Record<
     path: dataPath("crpc.json"),
     defaultId: "preamble",
     shortName: "CrPC",
+  },
+  bsa: {
+    path: dataPath("bsa.json"),
+    defaultId: "preamble",
+    shortName: "BSA",
+  },
+  iea: {
+    path: dataPath("iea.json"),
+    defaultId: "preamble",
+    shortName: "Evidence Act",
   },
 };
 

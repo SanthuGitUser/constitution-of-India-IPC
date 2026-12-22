@@ -300,11 +300,11 @@
     {
       "id": "section-10",
       "number": "10",
-      "title": "“Man”. “Woman”",
+      "title": "“Man”",
       "partId": "chapter-chapter-ii-general-explanations",
       "partTitle": "GENERAL EXPLANATIONS",
       "officialText": "10. “Man”.“Woman”.—The word “man” denotes a male human being of any age; the word “woman” denotes a female human being of any age.",
-      "simpleText": "“Man”. “Woman”: The word “man” denotes a male human being of any age; the word “woman” denotes a female human being of any age.",
+      "simpleText": "The word “man” denotes a male human being of any age; the word “woman” denotes a female human being of any age.",
       "status": "active",
       "explainerReviewed": false,
       "correspondsTo": [
@@ -485,11 +485,11 @@
     {
       "id": "section-23",
       "number": "23",
-      "title": "“Wrongful gain”. “Wrongful loss”. Gaining wrongfully/ Losing wrongfully",
+      "title": "“Wrongful gain”",
       "partId": "chapter-chapter-ii-general-explanations",
       "partTitle": "GENERAL EXPLANATIONS",
       "officialText": "23. “Wrongful gain”.—“Wrongful gain” is gain by unlawful means of property to which the person gaining is not legally entitled. “Wrongful loss”.—“Wrongful loss” is the loss by unlawful means of property to which the person losing it is legally entitled. Gaining wrongfully/Losing wrongfully.—A person is said to gain wrongfully when such person retains wrongfully, as well as when such person acquires wrongfully. A person is said to lose wrongfully when such person is wrongfully kept out of any property, as well as when such person is wrongfully deprived of property.",
-      "simpleText": "“Wrongful gain”. “Wrongful loss”. Gaining wrongfully/ Losing wrongfully: “Wrongful gain” is gain by unlawful means of property to which the person gaining is not legally entitled. “Wrongful loss”.—“Wrongful loss” is the loss by unlawful means of property to which the person losing it is legally entitled.",
+      "simpleText": "“Wrongful gain” is gain by unlawful means of property to which the person gaining is not legally entitled. “Wrongful loss”.—“Wrongful loss” is the loss by unlawful means of property to which the person losing it is legally entitled.",
       "status": "active",
       "explainerReviewed": false,
       "correspondsTo": [
@@ -648,11 +648,11 @@
     {
       "id": "section-33",
       "number": "33",
-      "title": "“Act”. “Omission”",
+      "title": "“Act”",
       "partId": "chapter-chapter-ii-general-explanations",
       "partTitle": "GENERAL EXPLANATIONS",
       "officialText": "33. “Act”. “Omission”.—The word “act” denotes as well as series of acts as a single act: the word “omission” denotes as well a series of omissions as a single omission.",
-      "simpleText": "“Act”. “Omission”: The word “act” denotes as well as series of acts as a single act: the word “omission” denotes as well a series of omissions as a single omission.",
+      "simpleText": "The word “act” denotes as well as series of acts as a single act: the word “omission” denotes as well a series of omissions as a single omission.",
       "status": "active",
       "explainerReviewed": false,
       "correspondsTo": [
@@ -798,11 +798,11 @@
     {
       "id": "section-43",
       "number": "43",
-      "title": "“Illegal”. “Legally bound to do”",
+      "title": "“Illegal”",
       "partId": "chapter-chapter-ii-general-explanations",
       "partTitle": "GENERAL EXPLANATIONS",
       "officialText": "43. “Illegal”. “Legally bound to do”.—The word “illegal” is applicable to everything which is an offence or which is prohibited by law, or which furnishes ground for a civil action; and a person is said to be “legally bound to do” whatever it is illegal in him to omit.",
-      "simpleText": "“Illegal”. “Legally bound to do”: The word “illegal” is applicable to everything which is an offence or which is prohibited by law, or which furnishes ground for a civil action; and a person is said to be “legally bound to do” whatever it is illegal in him to omit.",
+      "simpleText": "The word “illegal” is applicable to everything which is an offence or which is prohibited by law, or which furnishes ground for a civil action; and a person is said to be “legally bound to do” whatever it is illegal in him to omit.",
       "status": "active",
       "explainerReviewed": false,
       "correspondsTo": [
@@ -888,11 +888,11 @@
     {
       "id": "section-49",
       "number": "49",
-      "title": "“Year”. “Month”",
+      "title": "“Year”",
       "partId": "chapter-chapter-ii-general-explanations",
       "partTitle": "GENERAL EXPLANATIONS",
       "officialText": "49. “Year”. “Month”.—Wherever the word “year” or the word “month” is used, it is to be understood that the year or the month is to be reckoned according to the British calendar.",
-      "simpleText": "“Year”. “Month”: Wherever the word “year” or the word “month” is used, it is to be understood that the year or the month is to be reckoned according to the British calendar.",
+      "simpleText": "Wherever the word “year” or the word “month” is used, it is to be understood that the year or the month is to be reckoned according to the British calendar.",
       "status": "active",
       "explainerReviewed": false,
       "correspondsTo": [
@@ -2971,7 +2971,7 @@
       "partId": "chapter-chapter-ixa-of-offences-relating-to-elections",
       "partTitle": "OF OFFENCES RELATING TO ELECTIONS",
       "officialText": "171D. Personation at elections.—Whoever at an election applies for a voting paper on votes in the name of any other person, whether living or dead, or in a fictitious name, or who having voted once at such election applies at the same election for a voting paper in his own name, and whoever abets, procures or attempts to procure the voting by any person in any such way, commits the offence of personation at an election: 1[Provided that nothing in this section shall apply to a person who has been authorised to vote as proxy for an elector under any law for the time being in force in so far as he votes as a proxy for such elector.]",
-      "simpleText": "Personation at elections: If someone at an election applies for a voting paper on votes in the name of any other person, whether living or dead, or in a fictitious name, or who having voted once at such election applies at the same election for a voting paper in his own name, and If someone abets, procures or attempts to procure the voting by any person in any such way, commits the offence of personation at an election: Provided that nothing in this section must apply to a person who has been authorised to vote as proxy for an elector under any law…",
+      "simpleText": "Personation at elections: If someone at an election applies for a voting paper on votes in the name of any other person, whether living or dead, or in a fictitious name, or who having voted once at such election applies at the same election for a voting paper in his own name, and If someone abets, procures or attempts to procure the voting by any person in any such way, commits the offence of personation at an election: Provided that nothing in this section applies to a person who has been authorised to vote as proxy for an elector under any law for…",
       "status": "active",
       "explainerReviewed": false,
       "correspondsTo": [

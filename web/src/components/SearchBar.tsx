@@ -8,6 +8,8 @@ const CROSS_EXAMPLE: Partial<Record<LawTab, string>> = {
   bns: "103",
   crpc: "154",
   bnss: "173",
+  iea: "65B",
+  bsa: "63",
 };
 
 type Props = {

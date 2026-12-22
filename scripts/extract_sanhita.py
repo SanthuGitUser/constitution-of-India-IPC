@@ -4,8 +4,9 @@ schema, and attach the old-law <-> new-law correspondence to both JSON files:
 
   BNS  (Bharatiya Nyaya Sanhita, Act 45 of 2023)          <-> IPC
   BNSS (Bharatiya Nagarik Suraksha Sanhita, Act 46 of 2023) <-> CrPC
+  BSA  (Bharatiya Sakshya Adhiniyam, Act 47 of 2023)       <-> Indian Evidence Act
 
-Run after extract_ipc.py, extract_crpc.py and parse_correspondence.py.
+Run after extract_ipc.py, extract_crpc.py, extract_iea.py and parse_correspondence.py.
 """
 from __future__ import annotations
 
@@ -96,6 +97,30 @@ LAWS = [
             "India: registering an FIR, investigation, arrest, bail, trial, appeal and sentence. "
             "It replaced the Code of Criminal Procedure from 1 July 2024, adding time limits, "
             "electronic records and hearings, and forensic investigation for serious offences."
+        ),
+    ),
+    SanhitaConfig(
+        key="bsa",
+        old_key="iea",
+        pdf=ROOT / "sources" / "bsa-gazette.pdf",
+        map_file=ROOT / "scripts" / "data" / "bsa_iea_map.json",
+        total=170,
+        masthead_y=540,
+        meta={
+            "lawName": "Bharatiya Sakshya Adhiniyam",
+            "asOn": "25th December 2023 (in force from 1 July 2024)",
+            "actNumber": "47 OF 2023",
+        },
+        preamble_official=(
+            "THE BHARATIYA SAKSHYA ADHINIYAM, 2023 (NO. 47 OF 2023) [25th December, 2023.] "
+            "An Act to consolidate and to provide for general rules and principles of evidence "
+            "for fair trial."
+        ),
+        preamble_simple=(
+            "The Bharatiya Sakshya Adhiniyam (BSA) sets the rules of evidence in Indian courts: "
+            "which facts are relevant, how they are proved, who must prove them and how "
+            "witnesses are examined. It replaced the Indian Evidence Act from 1 July 2024 and "
+            "treats electronic and digital records as documents."
         ),
     ),
 ]
@@ -199,8 +224,10 @@ def build(cfg: SanhitaConfig) -> None:
 
     main_blocks = [b for b in blocks if b.main]
     for b in main_blocks:
-        if expected > cfg.total and re.match(r"^THE \w+ SCHEDULE", b.text):
+        if expected > cfg.total and re.match(r"^THE (\w+ )?SCHEDULE", b.text):
             break  # Schedules (forms, classification of offences) follow the last section
+        if re.fullmatch(r"PART [IVX]+", b.text):
+            continue  # BSA groups chapters into Parts; chapters are the unit shown
         if CHAPTER.match(b.text):
             pending_chapter = CHAPTER.match(b.text).group(1)
             continue

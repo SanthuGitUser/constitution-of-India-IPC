@@ -13,8 +13,9 @@ STEPS = [
     "extract_constitution.py",
     "extract_ipc.py",
     "extract_crpc.py",         # needs sources/crpc-english.pdf
+    "extract_iea.py",          # needs sources/iea-english.pdf
     "parse_correspondence.py",  # needs sources/*-comparative.pdf
-    "extract_sanhita.py",      # BNS + BNSS from sources/*-gazette.pdf; adds links to ipc/crpc.json
+    "extract_sanhita.py",      # BNS, BNSS, BSA from sources/*-gazette.pdf; adds links to old laws
     "validate_data.py",
 ]
 

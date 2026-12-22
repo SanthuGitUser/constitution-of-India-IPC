@@ -1,6 +1,6 @@
 # Indian Law — Plain Guide
 
-Web app for the **Constitution of India**, the new criminal laws — **Bharatiya Nyaya Sanhita (BNS)** and **Bharatiya Nagarik Suraksha Sanhita (BNSS)** — and the laws they replaced, the **Indian Penal Code (IPC)** and **Code of Criminal Procedure (CrPC)**: plain-language summaries, search, and official text side by side with a simple summary.
+Web app for the **Constitution of India**, the new criminal laws — **Bharatiya Nyaya Sanhita (BNS)**, **Bharatiya Nagarik Suraksha Sanhita (BNSS)** and **Bharatiya Sakshya Adhiniyam (BSA)** — and the laws they replaced, the **Indian Penal Code (IPC)**, **Code of Criminal Procedure (CrPC)** and **Indian Evidence Act (IEA)**: plain-language summaries, search, and official text side by side with a simple summary.
 
 ## Deploy on GitHub Pages
 
@@ -28,10 +28,10 @@ npm run dev
 Open the local URL (usually `http://localhost:5173`).
 
 - **Constitution tab**: `?law=constitution` (default)
-- Tabs: `?law=bns`, `?law=bnss`, `?law=ipc`, `?law=crpc`
-- Deep links: `#constitution-article-21`, `#bns-section-103`, `#bnss-section-173`, `#ipc-section-302`, `#crpc-section-154`
-- Every BNS/IPC and BNSS/CrPC section shows its equivalent in the other law (click to jump).
-  Search `ipc 302` on the BNS tab, `crpc 154` on the BNSS tab (and the reverse) to find the equivalent.
+- Tabs: `?law=bns`, `?law=bnss`, `?law=bsa`, `?law=ipc`, `?law=crpc`, `?law=iea`
+- Deep links: `#constitution-article-21`, `#bns-section-103`, `#bnss-section-173`, `#ipc-section-302`, `#crpc-section-154`, `#bsa-section-63`, `#iea-section-65b`
+- Every BNS/IPC, BNSS/CrPC and BSA/Evidence Act section shows its equivalent in the other law (click to jump).
+  Search `ipc 302` on the BNS tab, `crpc 154` on the BNSS tab, `iea 65B` on the BSA tab (and the reverse) to find the equivalent.
 
 ## Data files
 
@@ -43,6 +43,9 @@ Open the local URL (usually `http://localhost:5173`).
 | `sources/crpc-english.pdf` — CrPC 1973, India Code text ([s3waas.gov.in](https://cdnbbsr.s3waas.gov.in/s3ec044a11654ad1e1e48352252859ff30/uploads/2023/11/2023110156.pdf)) | `scripts/extract_crpc.py` | `web/public/data/crpc.json` |
 | `sources/bnss-gazette.pdf` — Gazette of India, Act 46 of 2023 ([egazette.gov.in](https://egazette.gov.in/WriteReadData/2023/250884.pdf)) | `scripts/extract_sanhita.py` | `web/public/data/bnss.json` |
 | `sources/bnss-crpc-comparative.pdf` — BNSS/CrPC corresponding section table, UP Police ([uppolice.gov.in](https://uppolice.gov.in/site/writereaddata/siteContent/Three%20New%20Major%20Acts/202407031502194192BNSS2023-20-45.pdf)) | `scripts/parse_correspondence.py` | `scripts/data/bnss_crpc_map.json` |
+| `sources/iea-english.pdf` — Indian Evidence Act 1872, India Code text, hosted by NCW ([ncw.gov.in](https://cdn.ncw.gov.in/wp-content/uploads/2022/12/THEINDIANEVIDENCEACT1872_0.pdf)) | `scripts/extract_iea.py` | `web/public/data/iea.json` |
+| `sources/bsa-gazette.pdf` — Gazette of India, Act 47 of 2023 ([egazette.gov.in](https://egazette.gov.in/WriteReadData/2023/250882.pdf)) | `scripts/extract_sanhita.py` | `web/public/data/bsa.json` |
+| `sources/bsa-iea-comparative.pdf` — BSA/IEA corresponding section table, UP Police ([uppolice.gov.in](https://uppolice.gov.in/site/writereaddata/siteContent/Three%20New%20Major%20Acts/202407031507276576BSA2023-9-25.pdf)) | `scripts/parse_correspondence.py` | `scripts/data/bsa_iea_map.json` |
 | `sources/bns-ipc-comparative.pdf` — BNS/IPC corresponding section table, UP Police ([uppolice.gov.in](https://uppolice.gov.in/site/writereaddata/siteContent/Three%20New%20Major%20Acts/202406281710564823BNS_IPC_Comparative.pdf)) | `scripts/parse_correspondence.py` | `scripts/data/bns_ipc_map.json` |
 
 Re-run the matching script after replacing a PDF.
@@ -56,13 +59,15 @@ python scripts/validate_data.py    # completeness checks on the generated JSON
 
 Both run in the Pages workflow before the build, so incomplete data cannot be deployed.
 Current coverage: **Constitution 501 entries (all 25 parts in force)**, **BNS 358 of 358 sections (20 chapters)**,
-**IPC 575 sections (all 23 chapters)**, **BNSS 531 of 531 sections (39 chapters)**, **CrPC 534 sections (all 37 chapters + VIIA, XXIA)**.
+**IPC 575 sections (all 23 chapters)**, **BNSS 531 of 531 sections (39 chapters)**, **CrPC 534 sections (all 37 chapters + VIIA, XXIA)**,
+**BSA 170 of 170 sections (12 chapters)**, **Indian Evidence Act 185 sections (11 chapters)**.
 Correspondence: all 358 BNS sections linked (348 to IPC, 10 new; 18 IPC sections dropped, e.g. 124A sedition,
-377, 497 adultery); all 531 BNSS sections linked (522 to CrPC, 9 new such as 530 electronic trials; 10 CrPC sections dropped).
+377, 497 adultery); all 531 BNSS sections linked (522 to CrPC, 9 new such as 530 electronic trials; 11 CrPC sections dropped); all 170 BSA sections linked (168 to the Evidence Act,
+2 new; 5 Evidence Act sections dropped, e.g. 166 jury questions).
 
-## Note on the IPC and CrPC
+## Note on the IPC, CrPC and Evidence Act
 
-The IPC and CrPC were replaced by the **Bharatiya Nyaya Sanhita, 2023 (BNS)** and the **Bharatiya Nagarik Suraksha Sanhita, 2023 (BNSS)** from **1 July 2024**. The old-law tabs show a banner saying so and link each
+The IPC, CrPC and Indian Evidence Act were replaced by the **Bharatiya Nyaya Sanhita, 2023 (BNS)**, the **Bharatiya Nagarik Suraksha Sanhita, 2023 (BNSS)** and the **Bharatiya Sakshya Adhiniyam, 2023 (BSA)** from **1 July 2024**. The old-law tabs show a banner saying so and link each
 section to its new equivalent. The old codes still apply to offences committed before that date.
 
 ## Disclaimer
