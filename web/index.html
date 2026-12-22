@@ -4,7 +4,18 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Indian Law — Constitution &amp; IPC</title>
+    <title>Indian Law — Plain Guide</title>
+    <meta name="description" content="Constitution of India and the criminal laws (BNS, BNSS, BSA and the IPC, CrPC and Evidence Act they replaced), with plain-language summaries and section-by-section mapping." />
+    <script>
+      // Apply the saved or system theme before first paint (no light flash in dark mode).
+      (function () {
+        try {
+          var saved = localStorage.getItem("theme");
+          var dark = saved ? saved === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+          document.documentElement.dataset.theme = dark ? "dark" : "light";
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

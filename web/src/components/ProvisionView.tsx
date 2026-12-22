@@ -1,20 +1,30 @@
+import { useState } from "react";
 import { LAW_CONFIG, type LawMeta, type LawTab, type Provision } from "../types";
+import { CompareView } from "./CompareView";
+import { OfficialText } from "./OfficialText";
 
 type Props = {
   provision: Provision;
   meta: LawMeta;
   law: LawTab;
+  prev?: Provision;
+  next?: Provision;
+  onSelect: (id: string) => void;
   onOpenRelated?: (law: LawTab, number: string) => void;
 };
 
-export function ProvisionView({ provision, meta, law: lawTab, onOpenRelated }: Props) {
+function label(unit: string, p: Provision) {
+  return p.number ? `${unit} ${p.number}` : "Preamble";
+}
+
+export function ProvisionView({ provision, meta, law: lawTab, prev, next, onSelect, onOpenRelated }: Props) {
   const otherLaw = meta.correspondsLaw;
   const related = provision.correspondsTo ?? [];
   const unit = meta.unitLabel ?? "Article";
   const law = meta.lawName ?? "Constitution of India";
-  const heading = provision.number
-    ? `${unit} ${provision.number}`
-    : "Preamble";
+  const heading = label(unit, provision);
+  // (the parent keys this view by provision, so each one opens in the reading view)
+  const [comparing, setComparing] = useState(false);
 
   return (
     <article className="article-view">
@@ -24,21 +34,17 @@ export function ProvisionView({ provision, meta, law: lawTab, onOpenRelated }: P
           {provision.status === "omitted" && (
             <span className="status-pill status-pill--muted">Not in force</span>
           )}
-          {provision.status === "active" && provision.number && (
+          {provision.status === "active" && provision.number && !meta.replacedBy && (
             <span className="status-pill status-pill--live">In force</span>
           )}
+          {meta.replacedBy && provision.status === "active" && (
+            <span className="status-pill status-pill--old">Replaced {meta.replacedOn}</span>
+          )}
+          {provision.isNew && <span className="status-pill status-pill--new">New in {LAW_CONFIG[lawTab].shortName}</span>}
         </div>
         <h1>{heading}</h1>
         {provision.title && provision.number && (
           <p className="article-title">{provision.title}</p>
-        )}
-        {!provision.explainerReviewed && (
-          <p className="draft-note">
-            <span className="draft-note-icon" aria-hidden="true">
-              ✦
-            </span>
-            Summary is an automatically generated draft — rely on the official text.
-          </p>
         )}
       </header>
 
@@ -48,18 +54,28 @@ export function ProvisionView({ provision, meta, law: lawTab, onOpenRelated }: P
             {meta.replacedBy ? "Now in" : "Was in"} {LAW_CONFIG[otherLaw].shortName}
           </span>
           {related.length > 0 ? (
-            <span className="related-links">
-              {related.map((n) => (
-                <button
-                  key={n}
-                  type="button"
-                  className="related-chip"
-                  onClick={() => onOpenRelated?.(otherLaw, n)}
-                >
-                  {LAW_CONFIG[otherLaw].shortName} {n}
-                </button>
-              ))}
-            </span>
+            <>
+              <span className="related-links">
+                {related.map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    className="related-chip"
+                    onClick={() => onOpenRelated?.(otherLaw, n)}
+                  >
+                    {LAW_CONFIG[otherLaw].shortName} {n}
+                  </button>
+                ))}
+              </span>
+              <button
+                type="button"
+                className={`btn btn--compare${comparing ? " is-on" : ""}`}
+                aria-pressed={comparing}
+                onClick={() => setComparing((c) => !c)}
+              >
+                {comparing ? "Hide comparison" : "Compare side by side"}
+              </button>
+            </>
           ) : (
             <span className="related-none">
               {provision.isNew
@@ -74,28 +90,66 @@ export function ProvisionView({ provision, meta, law: lawTab, onOpenRelated }: P
         </aside>
       )}
 
-      <div className="dual-read">
-        <section
-          className="read-pane read-pane--simple"
-          aria-label="Plain-language summary"
-        >
-          <div className="read-pane-label">
-            <span className="read-pane-dot read-pane-dot--simple" />
-            In simple terms
-          </div>
-          <p>{provision.simpleText}</p>
-        </section>
-        <section
-          className="read-pane read-pane--official"
-          aria-label={`Official ${law} text`}
-        >
-          <div className="read-pane-label">
-            <span className="read-pane-dot read-pane-dot--official" />
-            Official text
-          </div>
-          <p>{provision.officialText}</p>
-        </section>
-      </div>
+      {comparing && otherLaw && related.length > 0 ? (
+        <CompareView
+          law={lawTab}
+          provision={provision}
+          otherLaw={otherLaw}
+          numbers={related}
+          onOpen={(l, n) => onOpenRelated?.(l, n)}
+        />
+      ) : (
+        <div className="dual-read">
+          <section className="read-pane read-pane--simple" aria-label="Plain-language summary">
+            <div className="read-pane-label">
+              <span className="read-pane-dot read-pane-dot--simple" />
+              In simple terms
+            </div>
+            <p>{provision.simpleText}</p>
+            {!provision.explainerReviewed && (
+              <p className="draft-note">
+                <span className="draft-note-icon" aria-hidden="true">✦</span>
+                Automatically generated draft — rely on the official text.
+              </p>
+            )}
+          </section>
+          <section className="read-pane read-pane--official" aria-label={`Official ${law} text`}>
+            <div className="read-pane-label">
+              <span className="read-pane-dot read-pane-dot--official" />
+              Official text
+            </div>
+            <OfficialText text={provision.officialText} />
+          </section>
+        </div>
+      )}
+
+      <nav className="pager" aria-label="Previous and next">
+        {prev ? (
+          <button type="button" className="pager-btn" onClick={() => onSelect(prev.id)}>
+            <span className="pager-dir">← Previous</span>
+            <span className="pager-name">
+              {label(unit, prev)}
+              {prev.number && prev.title ? ` · ${prev.title}` : ""}
+            </span>
+          </button>
+        ) : (
+          <span />
+        )}
+        {next ? (
+          <button type="button" className="pager-btn pager-btn--next" onClick={() => onSelect(next.id)}>
+            <span className="pager-dir">Next →</span>
+            <span className="pager-name">
+              {label(unit, next)}
+              {next.title ? ` · ${next.title}` : ""}
+            </span>
+          </button>
+        ) : (
+          <span />
+        )}
+      </nav>
+      <p className="kbd-hint">
+        Tip: <kbd>←</kbd> <kbd>→</kbd> move between {unit.toLowerCase()}s, <kbd>/</kbd> jumps to search.
+      </p>
     </article>
   );
 }

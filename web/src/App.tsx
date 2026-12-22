@@ -1,116 +1,114 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { AppHeader } from "./components/AppHeader";
+import { Home } from "./components/Home";
 import { ProvisionView } from "./components/ProvisionView";
 import { SearchBar } from "./components/SearchBar";
 import { Sidebar } from "./components/Sidebar";
 import { useLawData } from "./hooks/useLawData";
-import { LAW_CONFIG, LAW_TABS, type LawTab, type Provision } from "./types";
+import { useTheme, type Theme } from "./hooks/useTheme";
+import { LAW_CONFIG, LAW_TABS, provisionId, type LawTab, type Provision, type View } from "./types";
 import "./App.css";
 
-function tabFromSearch(): LawTab {
+function viewFromUrl(): View {
   const t = new URLSearchParams(window.location.search).get("law");
-  return LAW_TABS.includes(t as LawTab) ? (t as LawTab) : "constitution";
+  return LAW_TABS.includes(t as LawTab) ? (t as LawTab) : "home";
 }
 
-function provisionFromHash(articles: Provision[], tab: LawTab): Provision | undefined {
-  const hash = window.location.hash.replace(/^#/, "");
-  if (!hash) return undefined;
+function idFromHash(tab: LawTab): string | null {
+  const hash = decodeURIComponent(window.location.hash.replace(/^#/, ""));
+  if (!hash) return null;
   const prefix = `${tab}-`;
-  const id = hash.startsWith(prefix) ? hash.slice(prefix.length) : hash;
-  return articles.find((a) => a.id === id);
+  return hash.startsWith(prefix) ? hash.slice(prefix.length) : hash;
+}
+
+function isTyping(target: EventTarget | null) {
+  return target instanceof Element && Boolean(target.closest("input, textarea, select, [contenteditable='true']"));
 }
 
 type WorkspaceProps = {
   tab: LawTab;
-  onTabChange: (tab: LawTab, provisionId?: string) => void;
+  onNavigate: (view: View, provisionId?: string) => void;
+  theme: Theme;
+  onToggleTheme: () => void;
 };
 
-function LawWorkspace({ tab, onTabChange }: WorkspaceProps) {
+function LawWorkspace({ tab, onNavigate, theme, onToggleTheme }: WorkspaceProps) {
   const config = LAW_CONFIG[tab];
   const { data, error, loading, search } = useLawData(config.path);
-  const [selectedId, setSelectedId] = useState(config.defaultId);
+  const [hashId, setHashId] = useState(() => idFromHash(tab));
 
   const articles = useMemo(() => data?.articles ?? [], [data]);
-  const selected = useMemo(
-    () => articles.find((a) => a.id === selectedId) ?? articles[0],
-    [articles, selectedId],
-  );
+  const index = useMemo(() => {
+    const i = articles.findIndex((a) => a.id === hashId);
+    return i >= 0 ? i : 0;
+  }, [articles, hashId]);
+  const selected: Provision | undefined = articles[index];
+  const prev = index > 0 ? articles[index - 1] : undefined;
+  const next = index + 1 < articles.length ? articles[index + 1] : undefined;
 
+  // Back / Forward within this law (the hash holds the provision)
   useEffect(() => {
-    if (!articles.length) return;
-    const fromHash = provisionFromHash(articles, tab);
-    if (fromHash) setSelectedId(fromHash.id);
-    else setSelectedId(config.defaultId);
-  }, [articles, tab, config.defaultId]);
+    const onHash = () => setHashId(idFromHash(tab));
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, [tab]);
 
   const selectProvision = useCallback(
     (id: string) => {
-      setSelectedId(id);
+      setHashId(id);
       window.location.hash = `${tab}-${id}`;
+      window.scrollTo({ top: 0, behavior: "smooth" });
     },
     [tab],
   );
 
-  const handleSearch = useCallback(
-    (query: string) => search(query),
-    [search],
-  );
+  // ← / → move between provisions, "/" focuses search
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.altKey || e.ctrlKey || e.metaKey || isTyping(e.target)) return;
+      if (e.key === "ArrowLeft" && prev) selectProvision(prev.id);
+      else if (e.key === "ArrowRight" && next) selectProvision(next.id);
+      else if (e.key === "/") {
+        e.preventDefault();
+        document.getElementById("law-search")?.focus();
+      } else return;
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [prev, next, selectProvision]);
+
+  const handleSearch = useCallback((query: string) => search(query), [search]);
+
+  const toolbar = loading ? (
+    <div className="toolbar-loading">Loading {config.shortName}…</div>
+  ) : data ? (
+    <>
+      <SearchBar meta={data.meta} onSearch={handleSearch} onSelect={(p) => selectProvision(p.id)} />
+      <p className="subbar-meta">
+        {config.fullName}, {config.year}
+        {data.meta.asOn ? ` · as on ${data.meta.asOn}` : ""}
+      </p>
+    </>
+  ) : null;
 
   return (
     <>
-      <header className="app-header">
-        <div className="topbar-row">
-          <div className="brand">
-            <span className="brand-mark" aria-hidden="true" />
-            <div>
-              <p className="brand-title">Indian Law — Plain Guide</p>
-              <p className="brand-sub">Constitution &amp; criminal laws, old and new · English</p>
-            </div>
-          </div>
-          <nav className="law-tabs" aria-label="Choose law">
-            {LAW_TABS.map((t) => (
-              <button
-                key={t}
-                type="button"
-                className={tab === t ? "active" : undefined}
-                aria-pressed={tab === t}
-                onClick={() => onTabChange(t)}
-              >
-                {LAW_CONFIG[t].shortName}
-              </button>
-            ))}
-          </nav>
-        </div>
-
-        <div className="toolbar-row">
-          {loading ? (
-            <div className="toolbar-loading">Loading search…</div>
-          ) : data ? (
-            <>
-              <SearchBar
-                meta={data.meta}
-                onSearch={handleSearch}
-                onSelect={(p) => selectProvision(p.id)}
-              />
-              <p className="subbar-meta">
-                {data.meta.lawName ?? config.shortName}
-                {data.meta.asOn ? ` · as on ${data.meta.asOn}` : ""}
-              </p>
-            </>
-          ) : null}
-        </div>
-      </header>
+      <AppHeader view={tab} onNavigate={onNavigate} theme={theme} onToggleTheme={onToggleTheme} toolbar={toolbar} />
 
       {data?.meta.replacedBy && (
         <div className="replaced-banner" role="note">
-          <strong>Historical law:</strong> the {data.meta.lawName ?? config.shortName} was
-          replaced by the <strong>{data.meta.replacedBy}</strong>
-          {data.meta.replacedOn ? ` from ${data.meta.replacedOn}` : ""}. It still applies
-          to offences committed before that date; check the new law for later events.
+          <strong>Historical law:</strong> the {config.fullName} was replaced by the{" "}
+          <strong>{data.meta.replacedBy}</strong>
+          {data.meta.replacedOn ? ` from ${data.meta.replacedOn}` : ""}. It still applies to
+          matters before that date; each section links to its new equivalent.
         </div>
       )}
 
       {loading && (
-        <div className="panel-loading">Loading {config.shortName}…</div>
+        <div className="layout" aria-busy="true">
+          <div className="sidebar skeleton-block" />
+          <div className="article-view skeleton-block skeleton-block--tall" />
+        </div>
       )}
 
       {!loading && (error || !data || !selected) && (
@@ -123,27 +121,30 @@ function LawWorkspace({ tab, onTabChange }: WorkspaceProps) {
             <Sidebar
               parts={data.parts}
               articles={articles}
-              selectedId={selectedId}
+              selectedId={selected.id}
               meta={data.meta}
               onSelect={selectProvision}
             />
             <main>
               <ProvisionView
+                key={selected.id}
                 provision={selected}
                 meta={data.meta}
                 law={tab}
-                onOpenRelated={(law, number) =>
-                  onTabChange(law, `section-${number.toLowerCase()}`)
-                }
+                prev={prev}
+                next={next}
+                onSelect={selectProvision}
+                onOpenRelated={(law, number) => onNavigate(law, provisionId(law, number))}
               />
             </main>
           </div>
           <footer className="site-footer">
             <p>{data.meta.editionNote}</p>
             <p>
-              Source file: {data.meta.source}
-              {data.meta.actNumber ? ` · ${data.meta.actNumber}` : ""}. For legal
-              proceedings, rely on the official Gazette / government publication.
+              Source: {data.meta.source}
+              {data.meta.actNumber ? ` · Act ${data.meta.actNumber}` : ""}
+              {data.meta.correspondenceSource ? ` · Mapping: ${data.meta.correspondenceSource}` : ""}. For
+              legal proceedings, rely on the official Gazette / government publication.
             </p>
           </footer>
         </>
@@ -153,27 +154,44 @@ function LawWorkspace({ tab, onTabChange }: WorkspaceProps) {
 }
 
 function App() {
-  const [tab, setTab] = useState<LawTab>(tabFromSearch);
+  const [view, setView] = useState<View>(viewFromUrl);
+  const { theme, toggle } = useTheme();
 
-  const switchTab = (next: LawTab, provisionId?: string) => {
+  const navigate = useCallback((next: View, id?: string) => {
     const url = new URL(window.location.href);
-    url.searchParams.set("law", next);
-    url.hash = `${next}-${provisionId ?? LAW_CONFIG[next].defaultId}`;
-    // push (not replace) when following a cross-law link so Back returns
-    if (provisionId) window.history.pushState(null, "", url.toString());
-    else window.history.replaceState(null, "", url.toString());
-    setTab(next);
-  };
+    if (next === "home") {
+      url.search = "";
+      url.hash = "";
+    } else {
+      url.searchParams.set("law", next);
+      url.hash = `${next}-${id ?? LAW_CONFIG[next].defaultId}`;
+    }
+    window.history.pushState(null, "", url.toString());
+    setView(next);
+    window.scrollTo({ top: 0 });
+  }, []);
 
   useEffect(() => {
-    const onPop = () => setTab(tabFromSearch());
+    const onPop = () => setView(viewFromUrl());
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, []);
 
+  useEffect(() => {
+    document.title =
+      view === "home" ? "Indian Law — Plain Guide" : `${LAW_CONFIG[view].fullName} — Indian Law Plain Guide`;
+  }, [view]);
+
   return (
     <div className="app-shell">
-      <LawWorkspace key={tab} tab={tab} onTabChange={switchTab} />
+      {view === "home" ? (
+        <>
+          <AppHeader view="home" onNavigate={navigate} theme={theme} onToggleTheme={toggle} />
+          <Home onOpen={(law, id) => navigate(law, id)} />
+        </>
+      ) : (
+        <LawWorkspace key={view} tab={view} onNavigate={navigate} theme={theme} onToggleTheme={toggle} />
+      )}
     </div>
   );
 }

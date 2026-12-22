@@ -1,0 +1,65 @@
+{
+ "constitution": {
+  "units": 500,
+  "inForce": 478,
+  "parts": 25,
+  "linked": 0,
+  "new": 0,
+  "dropped": 0,
+  "asOn": null
+ },
+ "bns": {
+  "units": 358,
+  "inForce": 358,
+  "parts": 20,
+  "linked": 348,
+  "new": 10,
+  "dropped": 0,
+  "asOn": "25th December 2023 (in force from 1 July 2024)"
+ },
+ "bnss": {
+  "units": 531,
+  "inForce": 531,
+  "parts": 39,
+  "linked": 522,
+  "new": 9,
+  "dropped": 0,
+  "asOn": "25th December 2023 (in force from 1 July 2024)"
+ },
+ "bsa": {
+  "units": 170,
+  "inForce": 170,
+  "parts": 12,
+  "linked": 168,
+  "new": 2,
+  "dropped": 0,
+  "asOn": "25th December 2023 (in force from 1 July 2024)"
+ },
+ "ipc": {
+  "units": 575,
+  "inForce": 554,
+  "parts": 26,
+  "linked": 529,
+  "new": 0,
+  "dropped": 18,
+  "asOn": null
+ },
+ "crpc": {
+  "units": 534,
+  "inForce": 533,
+  "parts": 39,
+  "linked": 524,
+  "new": 0,
+  "dropped": 10,
+  "asOn": null
+ },
+ "iea": {
+  "units": 185,
+  "inForce": 183,
+  "parts": 11,
+  "linked": 180,
+  "new": 0,
+  "dropped": 5,
+  "asOn": null
+ }
+}

@@ -2,22 +2,38 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Fuse from "fuse.js";
 import type { LawData, Provision } from "../types";
 
+/** One request per law file per visit, shared by every component that needs it. */
+const cache = new Map<string, Promise<LawData>>();
+
+export function loadLaw(jsonPath: string): Promise<LawData> {
+  let p = cache.get(jsonPath);
+  if (!p) {
+    p = fetch(jsonPath).then((r) => {
+      if (!r.ok) throw new Error("Could not load content.");
+      return r.json() as Promise<LawData>;
+    });
+    p.catch(() => cache.delete(jsonPath)); // allow a retry after a failed request
+    cache.set(jsonPath, p);
+  }
+  return p;
+}
+
 export function useLawData(jsonPath: string) {
   const [data, setData] = useState<LawData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    let live = true;
     setLoading(true);
     setError(null);
-    fetch(jsonPath)
-      .then((r) => {
-        if (!r.ok) throw new Error("Could not load content.");
-        return r.json();
-      })
-      .then(setData)
-      .catch((e: Error) => setError(e.message))
-      .finally(() => setLoading(false));
+    loadLaw(jsonPath)
+      .then((d) => live && setData(d))
+      .catch((e: Error) => live && setError(e.message))
+      .finally(() => live && setLoading(false));
+    return () => {
+      live = false;
+    };
   }, [jsonPath]);
 
   const fuse = useMemo(() => {

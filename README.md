@@ -28,6 +28,11 @@ npm run dev
 Open the local URL (usually `http://localhost:5173`).
 
 - **Constitution tab**: `?law=constitution` (default)
+- **Home page** (no `?law=`): law cards with counts and a “Go to” box (`BNS 103`, `Article 21`, `CrPC 154`).
+- **Reading**: official text broken into sub-sections, clauses, provisos, explanations and illustrations;
+  amendment footnotes collected at the end. **Compare side by side** shows old and new sections together.
+- **Navigation**: chapter filter in the sidebar, Previous / Next, keys <kbd>←</kbd> <kbd>→</kbd> and <kbd>/</kbd> (search).
+- **Dark mode**: follows the system setting; the ☾/☀ button overrides it (saved in the browser).
 - Tabs: `?law=bns`, `?law=bnss`, `?law=bsa`, `?law=ipc`, `?law=crpc`, `?law=iea`
 - Deep links: `#constitution-article-21`, `#bns-section-103`, `#bnss-section-173`, `#ipc-section-302`, `#crpc-section-154`, `#bsa-section-63`, `#iea-section-65b`
 - Every BNS/IPC, BNSS/CrPC and BSA/Evidence Act section shows its equivalent in the other law (click to jump).

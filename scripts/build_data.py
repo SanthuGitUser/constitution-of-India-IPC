@@ -16,6 +16,7 @@ STEPS = [
     "extract_iea.py",          # needs sources/iea-english.pdf
     "parse_correspondence.py",  # needs sources/*-comparative.pdf
     "extract_sanhita.py",      # BNS, BNSS, BSA from sources/*-gazette.pdf; adds links to old laws
+    "write_manifest.py",       # counts for the home page
     "validate_data.py",
 ]
 
