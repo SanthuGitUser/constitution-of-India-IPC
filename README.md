@@ -38,6 +38,15 @@ Open the local URL (usually `http://localhost:5173`).
 - **Reading**: official text broken into sub-sections, clauses, provisos, explanations and illustrations;
   amendment footnotes collected at the end. **Compare side by side** shows old and new sections together.
 - **Navigation**: chapter filter in the sidebar, Previous / Next, keys <kbd>←</kbd> <kbd>→</kbd> and <kbd>/</kbd> (search).
+- **Cross-references**: “section 437” or “article 32” in the official text opens that provision;
+  references to other Acts (“section 2 of the Juvenile Justice … Act”) are left as plain text.
+- **Reading controls**: show both panes, the summary only or the official text only, and three text
+  sizes (saved in the browser).
+- **Bookmarks** (☆ on each provision, listed on the home page) and **recent searches**, both saved
+  in the browser.
+- **Phones**: the chapter list opens as a slide-out drawer (☰ button; Esc or tap outside closes it).
+- **Offline / install**: a service worker (`web/public/sw.js`) caches the app and every law you
+  have opened, and the web manifest lets it be installed as an app.
 - **Dark mode**: follows the system setting; the ☾/☀ button overrides it (saved in the browser).
 - Tabs: `?law=bns`, `?law=bnss`, `?law=bsa`, `?law=ipc`, `?law=crpc`, `?law=iea`
 - Deep links: `#constitution-article-21`, `#bns-section-103`, `#bnss-section-173`, `#ipc-section-302`, `#crpc-section-154`, `#bsa-section-63`, `#iea-section-65b`

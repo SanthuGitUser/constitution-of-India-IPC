@@ -38,6 +38,7 @@ function LawWorkspace({ tab, onNavigate, theme, onToggleTheme }: WorkspaceProps)
   const config = LAW_CONFIG[tab];
   const { data, error, loading, search } = useLawData(config.path);
   const [hashId, setHashId] = useState(() => idFromHash(tab));
+  const [drawer, setDrawer] = useState(false);
 
   const articles = useMemo(() => data?.articles ?? [], [data]);
   const index = useMemo(() => {
@@ -45,6 +46,7 @@ function LawWorkspace({ tab, onNavigate, theme, onToggleTheme }: WorkspaceProps)
     return i >= 0 ? i : 0;
   }, [articles, hashId]);
   const selected: Provision | undefined = articles[index];
+  const known = useMemo(() => new Set(articles.map((a) => a.number.toUpperCase())), [articles]);
   const prev = index > 0 ? articles[index - 1] : undefined;
   const next = index + 1 < articles.length ? articles[index + 1] : undefined;
 
@@ -58,6 +60,7 @@ function LawWorkspace({ tab, onNavigate, theme, onToggleTheme }: WorkspaceProps)
   const selectProvision = useCallback(
     (id: string) => {
       setHashId(id);
+      setDrawer(false);
       window.location.hash = `${tab}-${id}`;
       window.scrollTo({ top: 0, behavior: "smooth" });
     },
@@ -126,6 +129,8 @@ function LawWorkspace({ tab, onNavigate, theme, onToggleTheme }: WorkspaceProps)
         <>
           <div className="layout">
             <Sidebar
+              open={drawer}
+              onClose={() => setDrawer(false)}
               parts={data.parts}
               articles={articles}
               selectedId={selected.id}
@@ -133,6 +138,9 @@ function LawWorkspace({ tab, onNavigate, theme, onToggleTheme }: WorkspaceProps)
               onSelect={selectProvision}
             />
             <main>
+              <button type="button" className="drawer-toggle" onClick={() => setDrawer(true)}>
+                ☰ {data.meta.partLabel ?? "Part"}s &amp; {(data.meta.unitLabel ?? "Article").toLowerCase()}s
+              </button>
               <ProvisionView
                 key={selected.id}
                 provision={selected}
@@ -142,6 +150,7 @@ function LawWorkspace({ tab, onNavigate, theme, onToggleTheme }: WorkspaceProps)
                 next={next}
                 onSelect={selectProvision}
                 onOpenRelated={(law, number) => onNavigate(law, provisionId(law, number))}
+                known={known}
               />
             </main>
           </div>

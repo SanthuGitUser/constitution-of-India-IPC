@@ -1565,3 +1565,221 @@ mark {
 .gs-more {
   margin: 0.1rem 0 0.2rem 0.55rem;
 }
+
+/* ——— Reading controls ——— */
+.reading-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.seg {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  background: var(--bg-subtle);
+}
+
+.seg button {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.25rem 0.7rem;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.seg button.is-on {
+  background: var(--bg-elevated);
+  color: var(--ink);
+  box-shadow: var(--shadow-sm);
+}
+
+.seg--size .size-s { font-size: 0.68rem; }
+.seg--size .size-m { font-size: 0.8rem; }
+.seg--size .size-l { font-size: 0.95rem; }
+
+.bookmark-btn.is-on {
+  color: #b45309;
+  border-color: #f59e0b;
+}
+
+[data-theme="dark"] .bookmark-btn.is-on {
+  color: #fbbf24;
+}
+
+.dual-read--simple,
+.dual-read--official {
+  grid-template-columns: 1fr;
+}
+
+.dual-read.text-s .read-pane { zoom: 0.9; }
+.dual-read.text-l .read-pane { zoom: 1.18; }
+
+/* in-law cross-references inside the official text */
+.xref {
+  border: none;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: var(--primary);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.xref:hover {
+  text-decoration-thickness: 2px;
+}
+
+/* ——— Bookmarks (home) ——— */
+.bookmark-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: 0.6rem;
+}
+
+.bookmark-list li {
+  display: flex;
+  align-items: stretch;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+
+.bookmark-open {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+  border: none;
+  background: none;
+  text-align: left;
+  padding: 0.65rem 0.8rem;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+  min-width: 0;
+}
+
+.bookmark-open strong { font-size: 0.9rem; }
+
+.bookmark-open span:last-child {
+  font-size: 0.8rem;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+.bookmark-remove {
+  border: none;
+  background: none;
+  color: var(--muted);
+  font-size: 1.2rem;
+  padding: 0 0.8rem;
+  cursor: pointer;
+}
+
+.bookmark-remove:hover { color: var(--old-ink); }
+
+/* ——— Recent searches ——— */
+.gs-recent {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.7rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+/* ——— Phone drawer ——— */
+.drawer-toggle,
+.drawer-head {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .drawer-toggle {
+    display: inline-flex;
+    margin-bottom: 0.75rem;
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
+    color: var(--ink);
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 600;
+    padding: 0.5rem 0.9rem;
+    border-radius: var(--radius-full);
+    box-shadow: var(--shadow-sm);
+    cursor: pointer;
+  }
+
+  .layout > .sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: min(22rem, 88vw);
+    max-height: none;
+    border-radius: 0 var(--radius-lg) var(--radius-lg) 0;
+    z-index: 210;
+    transform: translateX(-105%);
+    transition: transform 0.22s ease;
+    visibility: hidden;
+  }
+
+  .layout > .sidebar.is-open {
+    transform: none;
+    visibility: visible;
+  }
+
+  .drawer-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.5rem;
+  }
+
+  .drawer-close {
+    border: none;
+    background: none;
+    font-size: 1.5rem;
+    color: var(--muted);
+    cursor: pointer;
+  }
+
+  .drawer-scrim {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.45);
+    z-index: 200;
+  }
+
+  .layout > .sidebar .sidebar-list {
+    flex: 1;
+    overflow: auto;
+  }
+}
+
+@media print {
+  .reading-controls,
+  .copy-actions,
+  .drawer-toggle {
+    display: none !important;
+  }
+}

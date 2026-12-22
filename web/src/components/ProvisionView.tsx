@@ -2,7 +2,9 @@ import { useState } from "react";
 import { LAW_CONFIG, type LawMeta, type LawTab, type Provision } from "../types";
 import { CompareView } from "./CompareView";
 import { CopyActions } from "./CopyActions";
+import { readingPrefs } from "../lib/prefs";
 import { OfficialText } from "./OfficialText";
+import { ReadingControls } from "./ReadingControls";
 
 type Props = {
   provision: Provision;
@@ -12,13 +14,17 @@ type Props = {
   next?: Provision;
   onSelect: (id: string) => void;
   onOpenRelated?: (law: LawTab, number: string) => void;
+  /** Provision numbers in this law, for linking cross-references. */
+  known?: Set<string>;
 };
 
 function label(unit: string, p: Provision) {
   return p.number ? `${unit} ${p.number}` : "Preamble";
 }
 
-export function ProvisionView({ provision, meta, law: lawTab, prev, next, onSelect, onOpenRelated }: Props) {
+export function ProvisionView({ provision, meta, law: lawTab, prev, next, onSelect, onOpenRelated, known }: Props) {
+  const { mode, size } = readingPrefs.use();
+  const unitId = LAW_CONFIG[lawTab].unitId;
   const otherLaw = meta.correspondsLaw;
   const related = provision.correspondsTo ?? [];
   const unit = meta.unitLabel ?? "Article";
@@ -52,6 +58,7 @@ export function ProvisionView({ provision, meta, law: lawTab, prev, next, onSele
           </div>
           <CopyActions law={lawTab} meta={meta} provision={provision} />
         </div>
+        <ReadingControls law={lawTab} provision={provision} />
       </header>
 
       {otherLaw && provision.number && (
@@ -105,7 +112,8 @@ export function ProvisionView({ provision, meta, law: lawTab, prev, next, onSele
           onOpen={(l, n) => onOpenRelated?.(l, n)}
         />
       ) : (
-        <div className="dual-read">
+        <div className={`dual-read dual-read--${mode} text-${size}`}>
+          {mode !== "official" && (
           <section className="read-pane read-pane--simple" aria-label="Plain-language summary">
             <div className="read-pane-label">
               <span className="read-pane-dot read-pane-dot--simple" />
@@ -119,13 +127,21 @@ export function ProvisionView({ provision, meta, law: lawTab, prev, next, onSele
               </p>
             )}
           </section>
+          )}
+          {mode !== "simple" && (
           <section className="read-pane read-pane--official" aria-label={`Official ${law} text`}>
             <div className="read-pane-label">
               <span className="read-pane-dot read-pane-dot--official" />
               Official text
             </div>
-            <OfficialText text={provision.officialText} />
+            <OfficialText
+              text={provision.officialText}
+              known={known}
+              unit={unitId}
+              onRef={(n) => onSelect(`${unitId}-${n.toLowerCase()}`)}
+            />
           </section>
+          )}
         </div>
       )}
 

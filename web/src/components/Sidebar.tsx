@@ -7,6 +7,9 @@ type Props = {
   selectedId: string;
   meta: LawMeta;
   onSelect: (id: string) => void;
+  /** Phones: the sidebar is a drawer. */
+  open?: boolean;
+  onClose?: () => void;
 };
 
 function matches(a: Provision, q: string) {
@@ -15,7 +18,7 @@ function matches(a: Provision, q: string) {
   return a.title.toLowerCase().includes(q);
 }
 
-export function Sidebar({ parts, articles, selectedId, meta, onSelect }: Props) {
+export function Sidebar({ parts, articles, selectedId, meta, onSelect, open: drawerOpen, onClose }: Props) {
   const partWord = meta.partLabel ?? "Part";
   const unit = (meta.unitLabel ?? "Article").toLowerCase();
   const [filter, setFilter] = useState("");
@@ -39,6 +42,14 @@ export function Sidebar({ parts, articles, selectedId, meta, onSelect }: Props) 
   }, [articles]);
   const shown = [...byPart.values()].reduce((n, l) => n + l.length, 0);
 
+  // Escape closes the phone drawer
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose?.();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [drawerOpen, onClose]);
+
   // keep the selected item visible inside the sidebar (not the whole page)
   useEffect(() => {
     const el = activeRef.current;
@@ -52,8 +63,16 @@ export function Sidebar({ parts, articles, selectedId, meta, onSelect }: Props) 
   }, [selectedId]);
 
   return (
-    <nav className="sidebar" aria-label="Document outline">
+    <>
+    {drawerOpen && <div className="drawer-scrim" onClick={onClose} aria-hidden="true" />}
+    <nav className={`sidebar${drawerOpen ? " is-open" : ""}`} aria-label="Document outline">
       <div className="sidebar-filter">
+        <div className="drawer-head">
+          <strong>{meta.lawName ?? "Contents"}</strong>
+          <button type="button" className="drawer-close" onClick={onClose} aria-label="Close list">
+            ×
+          </button>
+        </div>
         <input
           type="search"
           value={filter}
@@ -110,5 +129,6 @@ export function Sidebar({ parts, articles, selectedId, meta, onSelect }: Props) 
         {q && shown === 0 && <p className="sidebar-empty">No {unit}s match “{filter}”.</p>}
       </div>
     </nav>
+    </>
   );
 }

@@ -8,6 +8,7 @@ import {
   type Manifest,
 } from "../types";
 import { GlobalSearch } from "./GlobalSearch";
+import { bookmarks, toggleBookmark } from "../lib/prefs";
 
 type Props = {
   onOpen: (law: LawTab, id?: string) => void;
@@ -16,6 +17,7 @@ type Props = {
 
 export function Home({ onOpen, initialQuery }: Props) {
   const [manifest, setManifest] = useState<Manifest | null>(null);
+  const saved = bookmarks.use();
   useEffect(() => {
     fetch(dataPath("manifest.json"))
       .then((r) => (r.ok ? r.json() : null))
@@ -33,6 +35,33 @@ export function Home({ onOpen, initialQuery }: Props) {
         </p>
         <GlobalSearch initialQuery={initialQuery} onOpen={(law, id) => onOpen(law, id)} />
       </section>
+
+      {saved.length > 0 && (
+        <section className="law-row" aria-label="Bookmarks">
+          <h2>Your bookmarks</h2>
+          <ul className="bookmark-list">
+            {saved.map((b) => (
+              <li key={`${b.law}-${b.id}`}>
+                <button type="button" className="bookmark-open" onClick={() => onOpen(b.law, b.id)}>
+                  <span className="gs-law">{LAW_CONFIG[b.law].shortName}</span>
+                  <strong>
+                    {b.number ? `${LAW_CONFIG[b.law].unitId === "article" ? "Article" : "Section"} ${b.number}` : "Preamble"}
+                  </strong>
+                  <span>{b.title}</span>
+                </button>
+                <button
+                  type="button"
+                  className="bookmark-remove"
+                  aria-label={`Remove bookmark ${LAW_CONFIG[b.law].shortName} ${b.number}`}
+                  onClick={() => toggleBookmark(b)}
+                >
+                  ×
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {LAW_GROUPS.map((g) => (
         <section key={g.label} className="law-row" aria-label={g.label}>

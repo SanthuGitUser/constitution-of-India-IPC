@@ -3,6 +3,7 @@ import { useGlobalSearch, type IndexRow } from "../hooks/useGlobalSearch";
 import { LAW_CONFIG, OLD_LAWS, type LawTab } from "../types";
 import { queryTerms } from "../lib/terms";
 import { Highlight } from "./Highlight";
+import { addRecentSearch, recentSearches } from "../lib/prefs";
 
 type Props = {
   initialQuery?: string;
@@ -23,6 +24,11 @@ export function GlobalSearch({ initialQuery = "", onOpen }: Props) {
   const [active, setActive] = useState(0);
   const { ready, error, search } = useGlobalSearch(touched);
   const listRef = useRef<HTMLDivElement>(null);
+  const recent = recentSearches.use();
+  const open = (law: LawTab, id: string) => {
+    addRecentSearch(query);
+    onOpen(law, id);
+  };
 
   const q = query.trim();
   const results = useMemo(() => search(q), [search, q]);
@@ -59,7 +65,7 @@ export function GlobalSearch({ initialQuery = "", onOpen }: Props) {
     } else if (e.key === "Enter") {
       e.preventDefault();
       const r = visible[active];
-      if (r) onOpen(r.law, r.id);
+      if (r) open(r.law, r.id);
     }
   };
 
@@ -74,7 +80,7 @@ export function GlobalSearch({ initialQuery = "", onOpen }: Props) {
           id={`gs-${i}`}
           className={`gs-item${i === active ? " is-active" : ""}${featured ? " gs-item--exact" : ""}`}
           onMouseEnter={() => setActive(i)}
-          onClick={() => onOpen(r.law, r.id)}
+          onClick={() => open(r.law, r.id)}
         >
           <span className="gs-num">
             {featured && <span className="gs-law">{LAW_CONFIG[r.law].shortName}</span>}
@@ -115,6 +121,20 @@ export function GlobalSearch({ initialQuery = "", onOpen }: Props) {
           aria-activedescendant={visible.length ? `gs-${active}` : undefined}
         />
       </div>
+
+      {!showResults && recent.length > 0 && (
+        <div className="gs-recent">
+          <span>Recent:</span>
+          {recent.map((r) => (
+            <button key={r} type="button" className="related-chip" onClick={() => change(r)}>
+              {r}
+            </button>
+          ))}
+          <button type="button" className="link-btn" onClick={() => recentSearches.set([])}>
+            Clear
+          </button>
+        </div>
+      )}
 
       {showResults && (
         <div id="global-results" className="gs-results" ref={listRef} aria-live="polite">

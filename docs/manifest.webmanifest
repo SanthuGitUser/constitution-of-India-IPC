@@ -1,0 +1,11 @@
+{
+  "name": "Indian Law — Plain Guide",
+  "short_name": "Indian Law",
+  "description": "The Constitution of India and the criminal laws, with plain-language summaries and old-to-new section mapping.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#0f766e",
+  "icons": [{ "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
