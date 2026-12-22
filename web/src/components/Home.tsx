@@ -4,21 +4,18 @@ import {
   LAW_GROUPS,
   OLD_LAWS,
   dataPath,
-  provisionId,
   type LawTab,
   type Manifest,
 } from "../types";
-import { parseJump } from "../lib/jump";
+import { GlobalSearch } from "./GlobalSearch";
 
 type Props = {
   onOpen: (law: LawTab, id?: string) => void;
+  initialQuery?: string;
 };
 
-export function Home({ onOpen }: Props) {
+export function Home({ onOpen, initialQuery }: Props) {
   const [manifest, setManifest] = useState<Manifest | null>(null);
-  const [jump, setJump] = useState("");
-  const [jumpError, setJumpError] = useState("");
-
   useEffect(() => {
     fetch(dataPath("manifest.json"))
       .then((r) => (r.ok ? r.json() : null))
@@ -26,42 +23,15 @@ export function Home({ onOpen }: Props) {
       .catch(() => setManifest(null));
   }, []);
 
-  const submit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const target = parseJump(jump);
-    if (!target) {
-      setJumpError("Try a law and a number, e.g. “BNS 103”, “Article 21” or “CrPC 154”.");
-      return;
-    }
-    setJumpError("");
-    onOpen(target.law, provisionId(target.law, target.number));
-  };
-
   return (
     <main className="home">
       <section className="hero">
         <h1>India’s Constitution and criminal laws, in plain language</h1>
         <p>
-          Read the official text beside a simple summary. Every section of the new criminal laws
-          is linked to the provision it replaced — and back.
+          Search every law at once, read the official text beside a simple summary, and follow each
+          section of the new criminal laws to the provision it replaced.
         </p>
-        <form className="jump" onSubmit={submit} role="search">
-          <label htmlFor="jump-input" className="visually-hidden">
-            Go to a provision
-          </label>
-          <input
-            id="jump-input"
-            type="search"
-            value={jump}
-            onChange={(e) => setJump(e.target.value)}
-            placeholder="Go to… e.g. BNS 103 or Article 21"
-            autoComplete="off"
-          />
-          <button type="submit" className="btn btn--primary">
-            Open
-          </button>
-        </form>
-        {jumpError && <p className="jump-error">{jumpError}</p>}
+        <GlobalSearch initialQuery={initialQuery} onOpen={(law, id) => onOpen(law, id)} />
       </section>
 
       {LAW_GROUPS.map((g) => (

@@ -28,7 +28,13 @@ npm run dev
 Open the local URL (usually `http://localhost:5173`).
 
 - **Constitution tab**: `?law=constitution` (default)
-- **Home page** (no `?law=`): law cards with counts and a “Go to” box (`BNS 103`, `Article 21`, `CrPC 154`).
+- **Home page** (no `?law=`): law cards with counts and a search across all seven laws
+  (`?q=bail`). Results are grouped by law with matches highlighted; `BNS 103` or `Article 21`
+  jumps straight there, and a bare number shows that number in every law. Each law’s own search
+  box links to “Search all laws”. The index is `web/public/data/search-index.json`, written by
+  `scripts/write_manifest.py`.
+- **Copy citation / Copy link** on every provision, e.g.
+  `Section 302, Indian Penal Code, 1860 (Act No. 45 of 1860) [now BNS s. 103]`.
 - **Reading**: official text broken into sub-sections, clauses, provisos, explanations and illustrations;
   amendment footnotes collected at the end. **Compare side by side** shows old and new sections together.
 - **Navigation**: chapter filter in the sidebar, Previous / Next, keys <kbd>←</kbd> <kbd>→</kbd> and <kbd>/</kbd> (search).

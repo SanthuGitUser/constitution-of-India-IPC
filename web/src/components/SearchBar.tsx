@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { LAW_CONFIG, type LawMeta, type LawTab, type Provision } from "../types";
+import { queryTerms } from "../lib/terms";
+import { Highlight } from "./Highlight";
 
 /** Well-known section in each law, for the cross-law search hint. */
 const CROSS_EXAMPLE: Partial<Record<LawTab, string>> = {
@@ -16,6 +18,8 @@ type Props = {
   meta: LawMeta;
   onSearch: (query: string) => Provision[];
   onSelect: (article: Provision) => void;
+  /** Open the cross-law search with this query. */
+  onSearchAll?: (query: string) => void;
 };
 
 function cleanTitle(title: string, max = 100): string {
@@ -24,7 +28,7 @@ function cleanTitle(title: string, max = 100): string {
   return `${t.slice(0, max - 1).trim()}…`;
 }
 
-export function SearchBar({ meta, onSearch, onSelect }: Props) {
+export function SearchBar({ meta, onSearch, onSelect, onSearchAll }: Props) {
   const unit = meta.unitLabel ?? "Section";
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<Provision[]>([]);
@@ -119,12 +123,24 @@ export function SearchBar({ meta, onSearch, onSelect }: Props) {
                         {a.number ? `${unit} ${a.number}` : "Preamble"}
                       </span>
                       <span className="search-title">
-                        {cleanTitle(a.title || "Untitled")}
+                        <Highlight text={cleanTitle(a.title || "Untitled")} terms={queryTerms(query)} />
                       </span>
                     </button>
                   </li>
                 ))}
               </ul>
+            )}
+            {onSearchAll && (
+              <button
+                type="button"
+                className="search-all"
+                onClick={() => {
+                  setOpen(false);
+                  onSearchAll(query.trim());
+                }}
+              >
+                Search all laws for “{query.trim()}” →
+              </button>
             )}
           </div>,
           document.body,

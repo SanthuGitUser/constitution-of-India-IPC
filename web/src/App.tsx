@@ -25,9 +25,11 @@ function isTyping(target: EventTarget | null) {
   return target instanceof Element && Boolean(target.closest("input, textarea, select, [contenteditable='true']"));
 }
 
+type Navigate = (view: View, provisionId?: string, query?: string) => void;
+
 type WorkspaceProps = {
   tab: LawTab;
-  onNavigate: (view: View, provisionId?: string) => void;
+  onNavigate: Navigate;
   theme: Theme;
   onToggleTheme: () => void;
 };
@@ -83,7 +85,12 @@ function LawWorkspace({ tab, onNavigate, theme, onToggleTheme }: WorkspaceProps)
     <div className="toolbar-loading">Loading {config.shortName}…</div>
   ) : data ? (
     <>
-      <SearchBar meta={data.meta} onSearch={handleSearch} onSelect={(p) => selectProvision(p.id)} />
+      <SearchBar
+        meta={data.meta}
+        onSearch={handleSearch}
+        onSelect={(p) => selectProvision(p.id)}
+        onSearchAll={(q) => onNavigate("home", undefined, q)}
+      />
       <p className="subbar-meta">
         {config.fullName}, {config.year}
         {data.meta.asOn ? ` · as on ${data.meta.asOn}` : ""}
@@ -155,12 +162,13 @@ function LawWorkspace({ tab, onNavigate, theme, onToggleTheme }: WorkspaceProps)
 
 function App() {
   const [view, setView] = useState<View>(viewFromUrl);
+  const [homeQuery, setHomeQuery] = useState(() => new URLSearchParams(window.location.search).get("q") ?? "");
   const { theme, toggle } = useTheme();
 
-  const navigate = useCallback((next: View, id?: string) => {
+  const navigate = useCallback<Navigate>((next, id, query) => {
     const url = new URL(window.location.href);
     if (next === "home") {
-      url.search = "";
+      url.search = query ? `?q=${encodeURIComponent(query)}` : "";
       url.hash = "";
     } else {
       url.searchParams.set("law", next);
@@ -168,11 +176,15 @@ function App() {
     }
     window.history.pushState(null, "", url.toString());
     setView(next);
+    setHomeQuery(query ?? "");
     window.scrollTo({ top: 0 });
   }, []);
 
   useEffect(() => {
-    const onPop = () => setView(viewFromUrl());
+    const onPop = () => {
+      setView(viewFromUrl());
+      setHomeQuery(new URLSearchParams(window.location.search).get("q") ?? "");
+    };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, []);
@@ -187,7 +199,7 @@ function App() {
       {view === "home" ? (
         <>
           <AppHeader view="home" onNavigate={navigate} theme={theme} onToggleTheme={toggle} />
-          <Home onOpen={(law, id) => navigate(law, id)} />
+          <Home key={homeQuery} initialQuery={homeQuery} onOpen={(law, id) => navigate(law, id)} />
         </>
       ) : (
         <LawWorkspace key={view} tab={view} onNavigate={navigate} theme={theme} onToggleTheme={toggle} />

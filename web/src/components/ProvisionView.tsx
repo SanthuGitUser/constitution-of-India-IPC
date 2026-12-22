@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { LAW_CONFIG, type LawMeta, type LawTab, type Provision } from "../types";
 import { CompareView } from "./CompareView";
+import { CopyActions } from "./CopyActions";
 import { OfficialText } from "./OfficialText";
 
 type Props = {
@@ -42,10 +43,15 @@ export function ProvisionView({ provision, meta, law: lawTab, prev, next, onSele
           )}
           {provision.isNew && <span className="status-pill status-pill--new">New in {LAW_CONFIG[lawTab].shortName}</span>}
         </div>
-        <h1>{heading}</h1>
-        {provision.title && provision.number && (
-          <p className="article-title">{provision.title}</p>
-        )}
+        <div className="article-heading-row">
+          <div>
+            <h1>{heading}</h1>
+            {provision.title && provision.number && (
+              <p className="article-title">{provision.title}</p>
+            )}
+          </div>
+          <CopyActions law={lawTab} meta={meta} provision={provision} />
+        </div>
       </header>
 
       {otherLaw && provision.number && (
